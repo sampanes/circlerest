@@ -2,6 +2,10 @@
 
 A small arcade game. No dependencies, no build step.
 
+**Just want to play? https://sampanes.github.io/circlerest/** Nothing to install.
+
+## Run it on your own PC
+
 - Play: `play.bat` (needs Node; serves http://127.0.0.1:8137/ and opens it)
 - Stop: `stop.bat`
 - Is it running? `tasklist /FI "WINDOWTITLE eq circlerest-server*"`
