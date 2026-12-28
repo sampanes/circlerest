@@ -30,4 +30,4 @@ function showRun(rec, mine) {
   setMode('review'); el.runList.scrollTop = 0;
 }
 
-export { showRun, summary };
+export { showRun };
