@@ -1,0 +1,62 @@
+/* Entry point: restores saved data, starts the loop. */
+import { clamp } from './lib/math.js';
+import { newSeed } from './lib/random.js';
+import { formName, formOf } from './world/forms.js';
+import { makeWorld } from './world/world.js';
+import { BASE } from './world/powers.js';
+import { S, input } from './state.js';
+import { recall } from './storage.js';
+import { game, well } from './ui/dom.js';
+import { V, readColors, measure } from './ui/view.js';
+import { showSound, showWorld, showHud, setMode } from './ui/hud.js';
+import { intro } from './ui/title.js';
+import { musicTick } from './audio/sequencer.js';
+import { rebuild, resetRun, begin, finish, choose } from './game/run.js';
+import { fade } from './game/effects.js';
+import { update } from './game/update.js';
+import { draw } from './draw/scene.js';
+import './input.js';
+
+let last = 0;
+function frame(now) {
+  const dt = last ? Math.min(0.034, Math.max(0, (now - last) / 1000)) : 0; last = now;
+  if (S.mode === 'playing') update(dt);
+  else if (S.mode === 'dying') { S.dying += dt; fade(dt); if (S.dying >= 1) finish(); }
+  showHud(); draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+function start(data) {
+  data = data || {};
+  const saved = recall(), num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : lo, lo, hi);
+  S.best = Math.max(num(saved.best, 0, 1e9), num(data.best, 0, 1e9));
+  S.sound = typeof data.sound === 'boolean' ? data.sound : saved.sound !== false;
+  readColors(); measure(); showSound();
+  const run = data.run;
+  if (run && Number.isFinite(+run.seed)) {         // the page was updated mid-run: bring the run back, paused
+    resetRun(+run.seed >>> 0); S.fresh = false;
+    S.powers = (Array.isArray(run.powers) ? run.powers : []).filter(pw => pw && Array.isArray(pw.mods)).slice(0, 60).map(pw => ({
+      id: String(pw.id || ''), name: String(pw.name || 'Power').slice(0, 40), text: String(pw.text || '').slice(0, 90),
+      mods: pw.mods.filter(m => Array.isArray(m) && m[0] in BASE && ['add', 'mul', 'set'].includes(m[1]) && Number.isFinite(m[2])),
+    }));
+    S.form = S.powers.length + (run.draft ? 1 : 0); S.topForm = Math.max(S.form, Math.round(num(run.topForm, 0, 999)));
+    S.t = num(run.t, 0, 1e6); S.score = num(run.score, 0, 1e9); S.hold = num(run.hold, 0, 1e6);
+    S.meter = num(run.meter, 0, formOf(S.form).need - 1); S.p.r = formOf(S.form).r; S.p.inv = 2;
+    if (run.draft) S.pending = 0.05;               // a power was still waiting to be chosen
+    rebuild(); setMode('paused');
+  } else { S.world = makeWorld(newSeed()); showWorld(); setMode('title'); intro(); }
+  new ResizeObserver(measure).observe(game); new ResizeObserver(measure).observe(well);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+  setInterval(musicTick, 30);
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({
+  best: S.best, sound: S.sound,
+  run: ['playing', 'paused', 'choosing'].includes(S.mode)
+    ? { seed: S.world.seed, t: S.t, score: S.score, topForm: S.topForm, meter: S.meter, hold: S.hold, draft: S.form > S.powers.length,
+        powers: S.powers.map(({ id, name, text, mods }) => ({ id, name, text, mods })) }
+    : null,
+}));
+window.circlerest = { S, V, input, formName, makeWorld, begin, choose };
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

@@ -1,0 +1,52 @@
+/* Score, ladder, toast, labels, and which card is showing. */
+import { fmt } from '../lib/math.js';
+import { coarse } from '../config.js';
+import { formName } from '../world/forms.js';
+import { S } from '../state.js';
+import { game, el } from './dom.js';
+
+const shown = { score: -1, best: -1, cd: -1 };
+let toastTimer = 0;
+function toast(msg, ms = 2200) {
+  el.toast.textContent = msg; el.toast.classList.add('is-on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('is-on'), ms);
+}
+const TIPS = ['Fill the rim to get here, then choose a power.', 'Touch a corner and you drop a form, and lose its power.', 'The forms never run out.'];
+function showForm() {                              // the ladder is a window of four forms that slides as you climb
+  const first = Math.max(0, S.form - 2);
+  el.ladder.forEach((li, j) => {
+    const n = first + j, name = formName(n), pw = S.powers[n - 1], [b, tag, more] = li.children;
+    li.classList.toggle('is-done', n < S.form); li.classList.toggle('is-now', n === S.form);
+    if (n === S.form) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    b.textContent = name.length > 10 ? '\u2026' + name.slice(-9) : name; b.title = name;
+    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : 'a new power';
+    more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.' : TIPS[Math.min(2, n - S.form - 1)];
+  });
+  el.ripple.disabled = !(S.build.ripple && S.mode === 'playing');
+  el.rippleKey.textContent = S.build.ripple ? (coarse ? 'tap' : 'space') : 'locked';
+}
+function showSound() { el.sound.textContent = S.sound ? 'Sound on' : 'Sound off'; el.sound.setAttribute('aria-pressed', String(S.sound)); }
+function showWorld() {
+  const w = S.world, name = document.createElement('b');
+  name.textContent = `Arena ${w.name}.`;
+  el.sheet.replaceChildren(name, ` ${w.art.label[0].toUpperCase()}${w.art.label.slice(1)}, ${w.music.label}, ${w.species.length} kinds of corners.`);
+  el.replay.textContent = `Replay arena ${w.name}`;
+}
+function showHud() {
+  const sc = Math.round(S.score), best = Math.max(S.best, sc), b = S.build;
+  if (sc !== shown.score) { shown.score = sc; el.score.textContent = fmt(sc); }
+  if (best !== shown.best) { shown.best = best; el.best.textContent = fmt(best); }
+  const q = b.ripple ? Math.round((1 - S.p.cd / b.rippleCd) * 36) / 36 : 0;
+  if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
+}
+function setMode(m) {
+  S.mode = m;
+  game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
+  game.classList.toggle('in-run', m !== 'title' && m !== 'over');
+  el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing';
+  el.pause.disabled = !(m === 'playing' || m === 'paused');
+  el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
+  showForm();
+}
+
+export { toast, showForm, showSound, showWorld, showHud, setMode };

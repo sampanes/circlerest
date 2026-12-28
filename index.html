@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circlerest</title>
+<meta name="claude:search" content="Circlerest is a small arcade game on a round arena. You steer a circle with the mouse, arrow keys or touch, collect roundness, dodge shapes with corners, and grow from circle to circler, circlerer, circlerest and beyond, choosing a power at each form. Every run is procedurally generated from a seed: the arena pattern, the enemies, the attack waves, the power choices and the music. Blue rings on pale graph paper with red pointy enemies. A casual survival roguelite with a high score.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Nunito:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/ladder.css">
+<link rel="stylesheet" href="css/stage.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/controls.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div class="frame">
+<main class="game" id="game" tabindex="-1" aria-label="Circlerest">
+
+<p class="brand">circlerest</p>
+
+<div class="score"><output id="score" aria-label="Score">0</output><span>best <b id="best">0</b></span></div>
+<div class="tools">
+  <button class="pill" id="pause" type="button" disabled>Pause</button>
+  <button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button>
+</div>
+
+<ol class="ladder" id="ladder" aria-label="Your forms and the power each one carries">
+  <li class="is-now" aria-current="step"><b>circle</b><span>no power</span><em>Collect roundness to fill the rim.</em></li>
+  <li><b>circler</b><span>a new power</span><em>Fill the rim to get here, then choose a power.</em></li>
+  <li><b>circlerer</b><span>a new power</span><em>Touch a corner and you drop a form, and lose its power.</em></li>
+  <li><b>circlerest</b><span>a new power</span><em>The forms never run out.</em></li>
+</ol>
+
+<div class="cell backdrop" aria-hidden="true"><div class="well"></div></div>
+<canvas id="canvas" aria-hidden="true"></canvas>
+<div class="cell cards">
+  <div class="well">
+    <p class="toast" id="toast" role="status"></p>
+    <section class="card" id="title-card">
+      <svg class="emblem" id="emblem" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46"/><circle r="39.43"/><circle r="32.86"/><circle r="26.29"/><circle r="19.71"/><circle r="13.14"/><circle r="6.57"/></svg>
+      <h1 class="wordmark"><span class="sizer" aria-hidden="true">circlerest</span><span id="wordmark">circlerest</span></h1>
+      <p class="pitch">You are a circle. Collect roundness, round off anything with corners, and choose a circler power each time you grow.</p>
+      <button class="go" id="play" type="button">Play</button>
+    </section>
+    <section class="card" id="draft-card" hidden>
+      <h2 class="verdict" id="draft-form">circler</h2>
+      <p class="pitch" id="draft-say">Choose a circler power.</p>
+      <div class="opts" id="opts">
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>1</kbd></button>
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>2</kbd></button>
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>3</kbd></button>
+      </div>
+    </section>
+    <section class="card" id="over-card" hidden>
+      <h2 class="verdict is-lost">cornered</h2>
+      <p class="pitch" id="epitaph"></p>
+      <dl class="tally"><div><dt>score</dt><dd id="final">0</dd></div><div><dt>best</dt><dd id="final-best">0</dd></div><div><dt>time</dt><dd id="final-time">0 s</dd></div></dl>
+      <button class="go" id="again" type="button">Play a new arena</button>
+      <button class="alt" id="replay" type="button">Replay this arena</button>
+    </section>
+    <section class="card" id="pause-card" hidden>
+      <h2 class="verdict">paused</h2>
+      <p class="pitch">Everything with corners is holding still.</p>
+      <button class="go" id="resume" type="button">Resume</button>
+    </section>
+  </div>
+</div>
+
+<p class="hint"><span class="how">Roll with the mouse, arrow keys or a finger. Touching a corner costs you a form and its power.</span><span class="sheet" id="sheet"></span></p>
+<button class="ripple" id="ripple" type="button" disabled><span class="r-name">Ripple</span><span class="r-key" id="ripple-key">locked</span></button>
+
+</main>
+</div>
+</body>
+</html>

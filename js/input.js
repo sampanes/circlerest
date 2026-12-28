@@ -1,0 +1,71 @@
+/* Keyboard, mouse, touch and buttons, turned into game actions. */
+import { VOL, TOUCH_GAIN, KEYS } from './config.js';
+import { S, input } from './state.js';
+import { remember } from './storage.js';
+import { game, el } from './ui/dom.js';
+import { V, toWorld } from './ui/view.js';
+import { showSound } from './ui/hud.js';
+import { master, audioOn, tone } from './audio/synth.js';
+import { overAt, begin, pause, resume, choose } from './game/run.js';
+import { aim } from './game/effects.js';
+import { castRipple } from './game/rules.js';
+
+addEventListener('keydown', e => {
+  const onControl = e.target instanceof Element && e.target.closest('button,a');
+  if (S.mode === 'playing') {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castRipple(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); return; }
+    const d = KEYS[e.code];
+    if (d) { e.preventDefault(); input.keys.add(d); input.mode = 'keys'; }
+  } else if (S.mode === 'paused') {
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); resume(); }
+  } else if (S.mode === 'choosing') {
+    const i = ['1', '2', '3'].indexOf(e.key);
+    if (i >= 0) { e.preventDefault(); choose(i); }
+  } else if ((S.mode === 'title' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat && !onControl) {
+    if (S.mode === 'over' && performance.now() - overAt < 500) return;
+    e.preventDefault(); begin(false);
+  }
+});
+addEventListener('keyup', e => { const d = KEYS[e.code]; if (d) input.keys.delete(d); });
+addEventListener('blur', () => { input.keys.clear(); pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+game.addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || S.mode !== 'playing') return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) castRipple(); return; }
+  if (input.touchId === null) {
+    input.touchId = e.pointerId; input.lx = e.clientX; input.ly = e.clientY; input.downAt = performance.now(); input.moved = 0; input.mode = 'touch';
+    try { game.setPointerCapture(e.pointerId); } catch {}
+  } else castRipple();                             // a second finger ripples
+});
+game.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') {
+    const w = toWorld(e.clientX, e.clientY); input.mx = w.x; input.my = w.y; input.mode = 'mouse';
+    if (S.mode === 'playing') aim(w.x, w.y);
+    return;
+  }
+  if (e.pointerId !== input.touchId || S.mode !== 'playing') return;
+  const dx = e.clientX - input.lx, dy = e.clientY - input.ly;
+  input.lx = e.clientX; input.ly = e.clientY; input.moved += Math.hypot(dx, dy); input.mode = 'touch';
+  aim(S.p.tx + dx / V.s * TOUCH_GAIN, S.p.ty + dy / V.s * TOUCH_GAIN);
+});
+const lift = e => {
+  if (e.pointerId !== input.touchId) return;
+  input.touchId = null;
+  if (e.type === 'pointerup' && performance.now() - input.downAt < 220 && input.moved < 12) castRipple();   // a tap ripples
+};
+game.addEventListener('pointerup', lift); game.addEventListener('pointercancel', lift);
+
+el.play.addEventListener('click', () => begin(false));
+el.again.addEventListener('click', () => begin(false));
+el.replay.addEventListener('click', () => begin(true));
+el.resume.addEventListener('click', resume);
+el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
+el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });
+el.sound.addEventListener('click', () => {
+  S.sound = !S.sound; audioOn(); if (master) master.gain.value = S.sound ? VOL : 0;
+  showSound(); remember(); if (S.sound) tone(660, 880, 0.09);
+});
+el.ripple.addEventListener('pointerdown', e => { e.preventDefault(); castRipple(); });
+el.ripple.addEventListener('click', castRipple);

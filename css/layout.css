@@ -1,0 +1,21 @@
+.frame{height:100%;container-type:size}
+.game{position:relative;height:100%;display:grid;gap:10px 14px;padding:14px 16px;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  grid-template:"score tools" auto "ladder ladder" auto "stage stage" minmax(0,1fr) "hint ripple" auto/minmax(0,1fr) auto}
+.game>*{position:relative;z-index:2;min-width:0}
+.game.is-playing{cursor:none}
+.game button{cursor:pointer}
+.brand{grid-area:brand;display:none;margin:0;font:700 24px/1.1 var(--display);letter-spacing:-.03em}
+@media (min-aspect-ratio:5/4) and (min-width:900px),(min-aspect-ratio:16/10) and (min-width:560px){
+  .game{grid-template:"brand stage score" auto "ladder stage tools" minmax(0,1fr) "hint stage ripple" auto/minmax(150px,1fr) minmax(0,calc(100cqh - 28px)) minmax(150px,1fr)}
+  .game .brand{display:block}
+  .game .score{flex-direction:column;align-items:flex-end;gap:2px;justify-self:end}
+  .game .score output{font-size:clamp(30px,6cqh,44px)}
+  .game .tools{align-self:start;flex-wrap:wrap;justify-content:flex-end}
+  .game .ladder{grid-template-columns:minmax(0,1fr);align-content:start;gap:clamp(6px,2.2cqh,18px);margin-top:clamp(4px,1.5cqh,14px)}
+  .game .ladder li{padding:0 0 0 14px}
+  .game .ladder li::before{width:4px;height:100%}
+  .game .ladder b{font-size:clamp(16px,9cqw,26px)}
+  .game .ladder span{white-space:normal}
+  @container (min-width:215px){.game .ladder em{display:block}}
+  .game .hint{align-self:end}
+}

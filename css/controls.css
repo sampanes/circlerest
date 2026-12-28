@@ -1,0 +1,14 @@
+.hint{grid-area:hint;margin:0;align-self:center;display:grid;font-size:13px;line-height:1.4;color:var(--soft);max-width:30em}
+.hint>span{grid-area:1/1;text-wrap:pretty}
+.hint .sheet,.game.in-run .hint .how{visibility:hidden}
+.game.in-run .hint .sheet{visibility:visible}
+.sheet b{font-family:var(--display);color:var(--ink)}
+.ripple{grid-area:ripple;justify-self:end;align-self:end;width:72px;height:72px;border:0;border-radius:50%;padding:0;display:grid;align-content:center;justify-items:center;gap:2px;
+  background:conic-gradient(var(--circle) calc(var(--cd,0)*1turn),var(--line) 0)}
+.ripple::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--paper)}
+.ripple.is-ready::before{background:var(--circle-fill)}
+.ripple span{position:relative}
+.ripple .r-name{font:700 14px/1 var(--display)}
+.ripple .r-key{font-size:11px;line-height:1.2;color:var(--soft)}
+.ripple:disabled{cursor:default}
+.ripple:disabled .r-name{color:var(--soft)}

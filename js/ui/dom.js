@@ -1,0 +1,13 @@
+/* Every element the game touches, looked up once. */
+const $ = id => document.getElementById(id);
+const game = $('game'), canvas = $('canvas'), ctx = canvas.getContext('2d');
+const well = document.querySelector('.cards .well');
+const el = {
+  score: $('score'), best: $('best'), pause: $('pause'), sound: $('sound'), ladder: [...$('ladder').children], toast: $('toast'),
+  title: $('title-card'), over: $('over-card'), paused: $('pause-card'), draft: $('draft-card'), wordmark: $('wordmark'), emblem: $('emblem'),
+  play: $('play'), again: $('again'), replay: $('replay'), resume: $('resume'), epitaph: $('epitaph'),
+  final: $('final'), finalBest: $('final-best'), finalTime: $('final-time'), ripple: $('ripple'), rippleKey: $('ripple-key'),
+  sheet: $('sheet'), draftForm: $('draft-form'), draftSay: $('draft-say'), opts: [...$('opts').children],
+};
+
+export { game, canvas, ctx, well, el };

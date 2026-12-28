@@ -1,0 +1,15 @@
+:root{
+  /* Plan: one round arena on generated graph paper, with the interface tucked around it. Round things are friendly
+     and blue; anything with a corner is hostile and vermilion. Nothing in the interface itself has a corner. */
+  --paper:#e9eff7;--disc:#fbfcff;--ink:#16233b;--soft:#56667f;--line:#cbd7e8;
+  --circle:#2b6be0;--circle-fill:#d6e5ff;--pointy:#e8432a;--pointy-fill:#ffd5cb;
+  --display:"Comfortaa",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --body:"Nunito",ui-rounded,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0c1424;--disc:#121d33;--ink:#e9effb;--soft:#95a5c2;--line:#27375a;--circle:#74a7ff;--circle-fill:#1c3769;--pointy:#ff6c4f;--pointy-fill:#4d1c13;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0c1424;--disc:#121d33;--ink:#e9effb;--soft:#95a5c2;--line:#27375a;--circle:#74a7ff;--circle-fill:#1c3769;--pointy:#ff6c4f;--pointy-fill:#4d1c13;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:500 15px/1.45 var(--body);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--circle);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
