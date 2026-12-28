@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circlerest</title>
+<meta name="claude:search" content="Circlerest is a small arcade game on a round arena. You steer a circle with the mouse, arrow keys or touch, collect roundness, dodge shapes with corners, and grow from circle to circler, circlerer, circlerest and beyond, choosing a power at each form. Every run is procedurally generated from a seed: the arena pattern, the enemies, the attack waves, the power choices and the music. Blue rings on pale graph paper with red pointy enemies. A casual survival roguelite with a high score.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Nunito:wght@500;700&display=swap">
+<style>
+:root{
+  /* Plan: one round arena on generated graph paper, with the interface tucked around it. Round things are friendly
+     and blue; anything with a corner is hostile and vermilion. Nothing in the interface itself has a corner. */
+  --paper:#e9eff7;--disc:#fbfcff;--ink:#16233b;--soft:#56667f;--line:#cbd7e8;
+  --circle:#2b6be0;--circle-fill:#d6e5ff;--pointy:#e8432a;--pointy-fill:#ffd5cb;
+  --display:"Comfortaa",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --body:"Nunito",ui-rounded,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0c1424;--disc:#121d33;--ink:#e9effb;--soft:#95a5c2;--line:#27375a;--circle:#74a7ff;--circle-fill:#1c3769;--pointy:#ff6c4f;--pointy-fill:#4d1c13;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0c1424;--disc:#121d33;--ink:#e9effb;--soft:#95a5c2;--line:#27375a;--circle:#74a7ff;--circle-fill:#1c3769;--pointy:#ff6c4f;--pointy-fill:#4d1c13;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:500 15px/1.45 var(--body);overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--circle);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+<main class="game" id="game" tabindex="-1" aria-label="Circlerest">
+
+<style>
+.frame{height:100%;container-type:size}
+.game{position:relative;height:100%;display:grid;gap:10px 14px;padding:14px 16px;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  grid-template:"score tools" auto "ladder ladder" auto "stage stage" minmax(0,1fr) "hint ripple" auto/minmax(0,1fr) auto}
+.game>*{position:relative;z-index:2;min-width:0}
+.game.is-playing{cursor:none}
+.game button{cursor:pointer}
+.brand{grid-area:brand;display:none;margin:0;font:700 24px/1.1 var(--display);letter-spacing:-.03em}
+@media (min-aspect-ratio:5/4) and (min-width:900px),(min-aspect-ratio:16/10) and (min-width:560px){
+  .game{grid-template:"brand stage score" auto "ladder stage tools" minmax(0,1fr) "hint stage ripple" auto/minmax(150px,1fr) minmax(0,calc(100cqh - 28px)) minmax(150px,1fr)}
+  .game .brand{display:block}
+  .game .score{flex-direction:column;align-items:flex-end;gap:2px;justify-self:end}
+  .game .score output{font-size:clamp(30px,6cqh,44px)}
+  .game .tools{align-self:start;flex-wrap:wrap;justify-content:flex-end}
+  .game .ladder{grid-template-columns:minmax(0,1fr);align-content:start;gap:clamp(6px,2.2cqh,18px);margin-top:clamp(4px,1.5cqh,14px)}
+  .game .ladder li{padding:0 0 0 14px}
+  .game .ladder li::before{width:4px;height:100%}
+  .game .ladder b{font-size:clamp(16px,9cqw,26px)}
+  .game .ladder span{white-space:normal}
+  @container (min-width:215px){.game .ladder em{display:block}}
+  .game .hint{align-self:end}
+}
+</style>
+<p class="brand">circlerest</p>
+
+<style>
+.score{grid-area:score;display:flex;align-items:baseline;gap:10px}
+.score output{font:700 30px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.score span{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tools{grid-area:tools;display:flex;gap:8px;align-self:center;justify-self:end}
+.pill{border:1.5px solid var(--line);border-radius:999px;background:none;padding:7px 14px;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap}
+.pill:hover:enabled{border-color:var(--circle)}
+.pill:disabled{color:var(--soft);cursor:default}
+</style>
+<div class="score"><output id="score" aria-label="Score">0</output><span>best <b id="best">0</b></span></div>
+<div class="tools">
+  <button class="pill" id="pause" type="button" disabled>Pause</button>
+  <button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button>
+</div>
+
+<style>
+.ladder{grid-area:ladder;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;container-type:inline-size}
+.ladder li{position:relative;display:grid;align-content:start;gap:1px;padding-top:9px;color:var(--soft);min-width:0}
+.ladder li::before{content:"";position:absolute;left:0;top:0;width:100%;height:4px;border-radius:2px;background:var(--line)}
+.ladder .is-done::before,.ladder .is-now::before{background:var(--circle)}
+.ladder .is-now{color:var(--ink)}
+.ladder b,.ladder span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ladder b{font:700 clamp(11px,3.4cqw,15px)/1.2 var(--display);letter-spacing:-.02em}
+.ladder span{font-size:12px;line-height:1.3}
+.ladder em{display:none;font-style:normal;font-size:13px;line-height:1.35;max-width:24em}
+</style>
+<ol class="ladder" id="ladder" aria-label="Your forms and the power each one carries">
+  <li class="is-now" aria-current="step"><b>circle</b><span>no power</span><em>Collect roundness to fill the rim.</em></li>
+  <li><b>circler</b><span>a new power</span><em>Fill the rim to get here, then choose a power.</em></li>
+  <li><b>circlerer</b><span>a new power</span><em>Touch a corner and you drop a form, and lose its power.</em></li>
+  <li><b>circlerest</b><span>a new power</span><em>The forms never run out.</em></li>
+</ol>
+
+<style>
+.cell{grid-area:stage;display:grid;place-items:center;container-type:size;min-height:0}
+.well{position:relative;width:min(100cqw,100cqh);height:min(100cqw,100cqh)}
+.game>.backdrop{z-index:0}
+.backdrop .well{padding:8px}
+.backdrop .well::before{content:"";display:block;height:100%;border-radius:50%;background:var(--disc)}
+.game>#canvas{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+.cards{pointer-events:none}
+.cards .well{container-type:size}
+.card{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:clamp(8px,2.4cqw,18px);padding:0 14%;text-align:center}
+.card>*{margin:0;pointer-events:auto}
+[hidden]{display:none!important}
+.emblem{width:clamp(44px,19cqw,140px);height:auto;overflow:visible}
+.emblem circle{fill:none;stroke:var(--circle);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.emblem circle:first-child{fill:var(--circle-fill);stroke-width:2.6}
+.wordmark{display:inline-grid;font:700 clamp(30px,11.5cqw,84px)/1 var(--display);letter-spacing:-.03em;text-align:left}
+.wordmark span{grid-area:1/1}
+.wordmark .sizer{visibility:hidden}
+.verdict{font:700 calc(clamp(28px,10cqw,72px)*var(--fit,1))/1.05 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
+.verdict.is-lost{color:var(--pointy)}
+.pitch{font-size:clamp(13px,2.7cqw,18px);line-height:1.4;color:var(--soft);text-wrap:balance;overflow-wrap:anywhere}
+.go{border:0;border-radius:999px;background:var(--circle);color:var(--disc);font:700 clamp(15px,3.2cqw,20px)/1 var(--display);padding:.8em 2em;transition:transform .15s}
+.go:hover{transform:scale(1.05)}
+.alt{border:0;border-radius:999px;background:none;padding:3px 12px;font-size:clamp(12px,2.4cqw,15px);font-weight:700;color:var(--circle);text-decoration:underline;text-underline-offset:3px}
+.tally{display:flex;gap:clamp(14px,4.5cqw,34px)}
+.tally div{display:grid;gap:2px}
+.tally dt{font-size:12px;color:var(--soft)}
+.tally dd{margin:0;font:700 clamp(16px,4.2cqw,28px)/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+#draft-card{gap:clamp(6px,1.8cqw,14px)}
+.opts{display:grid;gap:clamp(6px,1.4cqw,10px);width:100%}
+.opt{display:flex;align-items:baseline;gap:.7em;width:100%;border:1.5px solid var(--line);border-radius:1.5em;background:var(--paper);padding:.6em 1.15em;font-size:clamp(12px,2.5cqw,16px);line-height:1.3;text-align:left;color:var(--soft)}
+.opt span{flex:1}
+.opt b{font:700 1.05em/1.3 var(--display);color:var(--ink);margin-right:.3em}
+.opt kbd{font:700 .85em/1.3 var(--body)}
+.opt:hover,.opt:focus-visible{border-color:var(--circle);background:var(--circle-fill);color:var(--ink)}
+@media (pointer:coarse){.opt kbd{display:none}}
+.toast{position:absolute;left:50%;top:10%;translate:-50% 0;margin:0;max-width:58cqw;width:max-content;padding:.45em 1.1em;border-radius:1.4em;background:var(--ink);color:var(--paper);font:700 clamp(12px,2.5cqw,16px)/1.3 var(--body);text-align:center;text-wrap:balance;overflow-wrap:anywhere;opacity:0;transition:opacity .25s}
+.toast.is-on{opacity:.92}
+</style>
+<div class="cell backdrop" aria-hidden="true"><div class="well"></div></div>
+<canvas id="canvas" aria-hidden="true"></canvas>
+<div class="cell cards">
+  <div class="well">
+    <p class="toast" id="toast" role="status"></p>
+    <section class="card" id="title-card">
+      <svg class="emblem" id="emblem" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46"/><circle r="39.43"/><circle r="32.86"/><circle r="26.29"/><circle r="19.71"/><circle r="13.14"/><circle r="6.57"/></svg>
+      <h1 class="wordmark"><span class="sizer" aria-hidden="true">circlerest</span><span id="wordmark">circlerest</span></h1>
+      <p class="pitch">You are a circle. Collect roundness, round off anything with corners, and choose a circler power each time you grow.</p>
+      <button class="go" id="play" type="button">Play</button>
+    </section>
+    <section class="card" id="draft-card" hidden>
+      <h2 class="verdict" id="draft-form">circler</h2>
+      <p class="pitch" id="draft-say">Choose a circler power.</p>
+      <div class="opts" id="opts">
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>1</kbd></button>
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>2</kbd></button>
+        <button class="opt" type="button"><span><b></b><span></span></span><kbd>3</kbd></button>
+      </div>
+    </section>
+    <section class="card" id="over-card" hidden>
+      <h2 class="verdict is-lost">cornered</h2>
+      <p class="pitch" id="epitaph"></p>
+      <dl class="tally"><div><dt>score</dt><dd id="final">0</dd></div><div><dt>best</dt><dd id="final-best">0</dd></div><div><dt>time</dt><dd id="final-time">0 s</dd></div></dl>
+      <button class="go" id="again" type="button">Play a new arena</button>
+      <button class="alt" id="replay" type="button">Replay this arena</button>
+    </section>
+    <section class="card" id="pause-card" hidden>
+      <h2 class="verdict">paused</h2>
+      <p class="pitch">Everything with corners is holding still.</p>
+      <button class="go" id="resume" type="button">Resume</button>
+    </section>
+  </div>
+</div>
+
+<style>
+.hint{grid-area:hint;margin:0;align-self:center;display:grid;font-size:13px;line-height:1.4;color:var(--soft);max-width:30em}
+.hint>span{grid-area:1/1;text-wrap:pretty}
+.hint .sheet,.game.in-run .hint .how{visibility:hidden}
+.game.in-run .hint .sheet{visibility:visible}
+.sheet b{font-family:var(--display);color:var(--ink)}
+.ripple{grid-area:ripple;justify-self:end;align-self:end;width:72px;height:72px;border:0;border-radius:50%;padding:0;display:grid;align-content:center;justify-items:center;gap:2px;
+  background:conic-gradient(var(--circle) calc(var(--cd,0)*1turn),var(--line) 0)}
+.ripple::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--paper)}
+.ripple.is-ready::before{background:var(--circle-fill)}
+.ripple span{position:relative}
+.ripple .r-name{font:700 14px/1 var(--display)}
+.ripple .r-key{font-size:11px;line-height:1.2;color:var(--soft)}
+.ripple:disabled{cursor:default}
+.ripple:disabled .r-name{color:var(--soft)}
+</style>
+<p class="hint"><span class="how">Roll with the mouse, arrow keys or a finger. Touching a corner costs you a form and its power.</span><span class="sheet" id="sheet"></span></p>
+<button class="ripple" id="ripple" type="button" disabled><span class="r-name">Ripple</span><span class="r-key" id="ripple-key">locked</span></button>
+
+</main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- fixed rules ---------- */
+const TAU = Math.PI * 2;
+const A = 500;                                   // the arena is a disc of radius 500 world units
+const ROUND_T = 0.3, VOL = 0.14;
+const FOLLOW = 9, VMAX = 1500, KEY_SPEED = 640, TOUCH_GAIN = 1.35;
+const KEYS = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+const STORE = 'circlerest.v1';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse = matchMedia('(pointer: coarse)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);          // cosmetic only; anything that shapes a run uses its seed
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const fmt = n => Math.round(n).toLocaleString('en-US');
+
+/* ================= the generators: everything below is grown from one seed per run ================= */
+
+/* seeds: one 32-bit number decides the arena, its corners, its waves, its powers and its music */
+function mulberry32(a) {
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const pick = (R, list) => list[Math.floor(R() * list.length)];
+const span = (R, lo, hi) => lo + R() * (hi - lo);
+function shuffle(R, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function weighted(R, list, weight) {
+  let x = R() * list.reduce((s, k) => s + weight(k), 0);
+  for (const k of list) if ((x -= weight(k)) <= 0) return k;
+  return list[list.length - 1];
+}
+
+/* names: the forms never run out. circle, circler, circlerer, circlerest, circlerester, circleresterer ... */
+const formNames = ['circle'], forms = [];
+function formName(n) {
+  for (let i = formNames.length; i <= n; i++) {
+    const cycle = Math.floor((i - 1) / 3);
+    let base = 'circle';
+    for (let c = 0; c < cycle; c++) base += (c ? 'er' : 'r') + 'est';
+    formNames[i] = base + (cycle ? 'er' : 'r') + ['', 'er', 'est'][(i - 1) % 3];
+  }
+  return formNames[n];
+}
+function formOf(n) {
+  return forms[n] || (forms[n] = { name: formName(n), rings: Math.min(1 + 2 * n, 9), r: 30 + 8 * Math.min(n, 3), need: Math.min(8 + 6 * n, 32) });
+}
+const arenaName = R => 'O' + pick(R, 'lrmnbdvst') + 'o' + pick(R, 'lrmnbdvst') + pick(R, 'oua');
+
+/* shapes: each arena breeds its own six kinds of corner-haver from a shape and a way of moving */
+const GENES = {
+  dart:   { speed: [250, 300], gain: 55, cap: 430, size: [22, 28], cost: 1,   warn: 0.6, noun: 'darts' },
+  seek:   { speed: [80, 110],  gain: 25, cap: 170, size: [28, 34], cost: 1.6, warn: 0.4, noun: 'seekers' },
+  weave:  { speed: [190, 240], gain: 40, cap: 330, size: [22, 30], cost: 1.4, warn: 0.6, noun: 'weavers' },
+  bounce: { speed: [170, 210], gain: 30, cap: 260, size: [32, 40], cost: 2.2, warn: 0.5, noun: 'bouncers' },
+  spiral: { speed: [200, 240], gain: 30, cap: 300, size: [26, 34], cost: 2,   warn: 0.5, noun: 'spirallers' },
+};
+const SHAPES = ['triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
+const GATES = [[0, 0], [10, 1], [40, 2], [75, 3], [110, 4], [150, 5]];   // each kind arrives after this many seconds, or at this form
+function bestiary(R) {
+  const genes = ['dart', 'seek', ...shuffle(R, ['weave', 'bounce', 'spiral']), pick(R, ['dart', 'weave', 'bounce', 'spiral'])];
+  const taken = new Set();
+  return genes.map((gene, i) => {
+    const G = GENES[gene], elite = i >= 4 ? 1.2 : 1;
+    let sides, spike, key;
+    do { sides = 3 + Math.floor(R() * (i ? 6 : 2)); spike = i && R() < 0.4 ? 0.4 + R() * 0.2 : 0; key = sides + (spike ? '*' : ''); } while (taken.has(key));
+    taken.add(key);
+    const cost = G.cost * elite;
+    return {
+      index: i, gene, sides, spike, elite, cost, seen: false, since: GATES[i],
+      size: span(R, G.size[0], G.size[1]) * elite, v0: span(R, G.speed[0], G.speed[1]) * elite,
+      hit: spike ? 0.55 + spike * 0.3 : [0.6, 0.78, 0.84, 0.87, 0.9, 0.92][sides - 3],
+      spin: gene === 'dart' || gene === 'weave' ? (sides > 4 ? span(R, 2, 4) : 0) : gene === 'seek' ? span(R, -1, 1) : span(R, 2, 3) * (R() < 0.5 ? -1 : 1),
+      turn: span(R, 1.2, 2.2), life: span(R, 13, 17), amp: span(R, 40, 90), freq: span(R, 3, 5),
+      bounces: 2 + Math.floor(R() * 3), pitch: span(R, 0.24, 0.4), sgn: R() < 0.5 ? 1 : -1,
+      pts: 5 * Math.round(5 * cost), bit: clamp(Math.round(cost), 1, 3),
+      name: `${spike ? sides + '-point star' : SHAPES[sides - 3]} ${G.noun}`,
+    };
+  });
+}
+
+/* paper: the pattern ruled on the arena, always made of circles */
+function makeArt(R) {
+  const kind = pick(R, ['rosette', 'spirograph', 'sunflower', 'nest', 'grid']);
+  const art = { kind, turn: R() < 0.5 ? 1 : -1, tilt: R() * TAU, circles: [], lines: [], dots: [], path: null, label: '' };
+  if (kind === 'rosette') {                       // n circles through the centre
+    const n = 5 + Math.floor(R() * 8);
+    for (let i = 0; i < n; i++) { const a = i * TAU / n; art.circles.push([Math.cos(a) * A / 2, Math.sin(a) * A / 2, A / 2]); }
+    art.label = `rosette of ${n}`;
+  } else if (kind === 'spirograph') {             // a circle rolling inside the rim, pen held off-centre
+    const [p, q] = pick(R, [[5, 2], [7, 2], [7, 3], [8, 3], [9, 2], [9, 4], [10, 3], [11, 3], [11, 4], [12, 5]]);
+    const r = q / p, d = r * span(R, 0.55, 1.15), k = A * 0.97 / (1 - r + d), steps = 240 * q;
+    art.path = new Float32Array((steps + 1) * 2);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps * TAU * q, u = (1 - r) / r * t;
+      art.path[2 * i] = ((1 - r) * Math.cos(t) + d * Math.cos(u)) * k; art.path[2 * i + 1] = ((1 - r) * Math.sin(t) - d * Math.sin(u)) * k;
+    }
+    art.label = `spirograph ${p}:${q}`;
+  } else if (kind === 'sunflower') {              // dots at the golden angle
+    const n = pick(R, [144, 233, 377]);
+    for (let i = 0; i < n; i++) { const rr = A * 0.97 * Math.sqrt((i + 0.5) / n), a = i * 2.399963; art.dots.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+    art.label = `sunflower of ${n}`;
+  } else if (kind === 'nest') {                   // circles all touching the rim at one point
+    const n = 5 + Math.floor(R() * 5);
+    for (let i = 1; i < n; i++) { const rr = A * i / n; art.circles.push([A - rr, 0, rr]); }
+    art.label = `nest of ${n}`;
+  } else {                                        // polar graph paper
+    const rings = 3 + Math.floor(R() * 3), spokes = pick(R, [8, 10, 12, 16]), r0 = A / (rings + 1);
+    for (let i = 1; i <= rings; i++) art.circles.push([0, 0, r0 * i]);
+    for (let i = 0; i < spokes; i++) { const a = i * TAU / spokes; art.lines.push([Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * A, Math.sin(a) * A]); }
+    art.label = `polar grid, ${rings} by ${spokes}`;
+  }
+  return art;
+}
+
+/* music: a key, a scale, a tempo and four rhythms. Each rhythm spreads k beats as evenly as it can round a 16-step circle */
+const NOTE = ['C', 'C sharp', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B'];
+const MAJOR = [0, 2, 4, 7, 9], MINOR = [0, 3, 5, 7, 10];
+const euclid = (k, rot) => Array.from({ length: 16 }, (_, i) => ((i + rot) * k) % 16 < k);
+function makeMusic(R) {
+  const root = Math.floor(R() * 12), minor = R() < 0.5;
+  return {
+    root, minor, bpm: 92 + 4 * Math.floor(R() * 5), label: `${NOTE[root]} ${minor ? 'minor' : 'major'}`,
+    bass: euclid(3 + Math.floor(R() * 3), 0), arp: euclid(5 + Math.floor(R() * 5), Math.floor(R() * 16)),
+    bell: euclid(2 + Math.floor(R() * 3), Math.floor(R() * 16)), tick: euclid(4 + Math.floor(R() * 5), Math.floor(R() * 16)),
+  };
+}
+
+function makeWorld(seed) {
+  const R = mulberry32(seed);
+  return { seed, name: arenaName(R), art: makeArt(R), music: makeMusic(R), species: bestiary(R), period: span(R, 22, 32), phase: R() * TAU };
+}
+
+/* powers: every form carries one power, rolled from these kits and offered three at a time */
+const BASE = { moons: 0, moonR: 12, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1 };
+const perk = (name, text, ...mods) => ({ name, text, mods });
+const pct = (R, name, text, stat, lo, hi) => { const v = Math.round(lo + R() * (hi - lo)); return { name, text: text.replace('#', Math.abs(v)), mods: [[stat, 'mul', 1 + v / 100]] }; };
+const KITS = [
+  { id: 'moon',    w: 4, core: true, ok: b => !b.moons, make: () => perk('Moon', 'A moon circles you and rounds off corners.', ['moons', 'add', 1]) },
+  { id: 'ripple',  w: 4, core: true, ok: b => !b.ripple, make: () => perk('Ripple', 'Space, a click or a tap sends out a ring.', ['ripple', 'set', 1]) },
+  { id: 'pull',    w: 4, core: true, ok: b => b.reach < 200, make: () => perk('Pull', 'Roundness flies to you from far off.', ['reach', 'set', 240]) },
+  { id: 'moon2',   w: 2,   ok: b => b.moons > 0 && b.moons < 6, make: () => perk('Another moon', 'One more moon on your orbit.', ['moons', 'add', 1]) },
+  { id: 'orbit',   w: 1,   ok: b => b.moons > 0 && b.orbitR < 100, make: R => pct(R, 'Wider orbit', 'Moons circle #% further out.', 'orbitR', 20, 40) },
+  { id: 'spin',    w: 1,   ok: b => b.moons > 0 && b.orbitV < 7, make: R => pct(R, 'Faster moons', 'Moons circle #% faster.', 'orbitV', 20, 40) },
+  { id: 'big',     w: 1,   ok: b => b.moons > 0 && b.moonR < 24, make: R => pct(R, 'Bigger moons', 'Moons are #% bigger.', 'moonR', 25, 45) },
+  { id: 'counter', w: 1.5, ok: b => b.moons > 1 && b.counter < 4, make: () => perk('Counter-orbit', 'Two outer moons, turning the other way.', ['counter', 'add', 2]) },
+  { id: 'quick',   w: 1.5, ok: b => b.ripple && b.rippleCd > 1.6, make: R => pct(R, 'Quicker ripple', 'Ripple recharges #% sooner.', 'rippleCd', -18, -32) },
+  { id: 'wide',    w: 1.5, ok: b => b.ripple && b.rippleR < 620, make: R => pct(R, 'Wider ripple', 'Ripples reach #% further.', 'rippleR', 18, 35) },
+  { id: 'echo',    w: 1,   ok: b => b.ripple && b.echo < 2, make: () => perk('Echo', 'Every ripple is followed by another.', ['echo', 'add', 1]) },
+  { id: 'reflex',  w: 1,   ok: b => b.ripple && !b.reflex, make: () => perk('Reflex', 'Ripples by itself when a corner gets close.', ['reflex', 'set', 1]) },
+  { id: 'reach',   w: 1.5, ok: b => b.reach >= 200 && b.reach < 480, make: R => pct(R, 'Longer pull', 'Pull reaches #% further.', 'reach', 25, 45) },
+  { id: 'worth',   w: 1,   ok: b => b.worth < 2.5, make: R => pct(R, 'Richer roundness', 'The rim fills #% faster.', 'worth', 20, 35) },
+  { id: 'halo',    w: 1,   ok: b => !b.halo, make: R => { const s = 7 + Math.floor(R() * 4); return perk('Halo', `A ripple goes out by itself every ${s} seconds.`, ['halo', 'set', s]); } },
+  { id: 'halo2',   w: 1,   ok: b => b.halo > 4, make: R => pct(R, 'Brighter halo', 'Halo ripples come #% sooner.', 'halo', -18, -30) },
+  { id: 'grace',   w: 0.8, ok: b => b.grace < 3.6, make: R => pct(R, 'Second wind', '#% more safe time after a hit.', 'grace', 25, 40) },
+  { id: 'slim',    w: 0.8, ok: b => b.slim > 0.7, make: R => pct(R, 'Slippery', 'Corners must get #% closer to hit you.', 'slim', -8, -14) },
+];
+function offer() {
+  const b = S.build, R = S.perkRng, open = KITS.filter(k => k.ok(b));
+  const out = S.form <= 3 ? shuffle(R, open.filter(k => k.core)).slice(0, 2) : [];   // early on, at least two of the three basics
+  while (out.length < 3) {
+    const pool = open.filter(k => !out.includes(k));
+    if (!pool.length) break;
+    out.push(weighted(R, pool, k => k.w));
+  }
+  const perks = shuffle(R, out).map(k => ({ id: k.id, ...k.make(R) }));
+  while (perks.length < 3) perks.push({ id: 'pi', name: 'Slice of pi', text: '314 points and nothing more.', mods: [], bonus: 314 });
+  return perks;
+}
+function rebuild() {
+  const b = { ...BASE };
+  for (const pw of S.powers) for (const [stat, op, v] of pw.mods) b[stat] = op === 'add' ? b[stat] + v : op === 'mul' ? b[stat] * v : v;
+  S.build = b;
+}
+
+/* ================= the game ================= */
+
+const game = $('game'), canvas = $('canvas'), ctx = canvas.getContext('2d');
+const well = document.querySelector('.cards .well');
+const el = {
+  score: $('score'), best: $('best'), pause: $('pause'), sound: $('sound'), ladder: [...$('ladder').children], toast: $('toast'),
+  title: $('title-card'), over: $('over-card'), paused: $('pause-card'), draft: $('draft-card'), wordmark: $('wordmark'), emblem: $('emblem'),
+  play: $('play'), again: $('again'), replay: $('replay'), resume: $('resume'), epitaph: $('epitaph'),
+  final: $('final'), finalBest: $('final-best'), finalTime: $('final-time'), ripple: $('ripple'), rippleKey: $('ripple-key'),
+  sheet: $('sheet'), draftForm: $('draft-form'), draftSay: $('draft-say'), opts: [...$('opts').children],
+};
+
+const S = {
+  mode: 'title',                                  // title | playing | choosing | paused | dying | over
+  world: null, rng: Math.random, perkRng: Math.random, fresh: true,
+  t: 0, score: 0, best: 0, sound: true,
+  form: 0, topForm: 0, meter: 0, shown: 0, hold: 0,
+  powers: [], build: { ...BASE }, offers: null, pending: 0, echoes: [], haloT: 0,
+  p: { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 0, cd: 0 },
+  foes: [], bits: [], waves: [], puffs: [],
+  next: { bit: 0, spawn: 0, waveCost: 5 }, pot: 0, wavePot: 0,
+  shake: 0, orbit: 0, rise: null, dying: 0,
+};
+const V = { w: 0, h: 0, left: 0, top: 0, cx: 0, cy: 0, s: 1, dpr: 1 };
+const C = {};
+const input = { mode: 'mouse', keys: new Set(), mx: 0, my: 0, touchId: null, lx: 0, ly: 0, downAt: 0, moved: 0 };
+const shown = { score: -1, best: -1, cd: -1 };
+let overAt = 0, draftAt = 0;
+const px = n => n / V.s;                          // n CSS pixels, in world units
+
+function readColors() {
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  C.disc = g('--disc'); C.line = g('--line'); C.circle = g('--circle'); C.circleFill = g('--circle-fill');
+  C.pointy = g('--pointy'); C.pointyFill = g('--pointy-fill');
+}
+function measure() {
+  const g = game.getBoundingClientRect(), w = well.getBoundingClientRect();
+  V.left = g.left; V.top = g.top; V.w = g.width; V.h = g.height; V.dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = Math.max(1, Math.round(V.w * V.dpr)), ch = Math.max(1, Math.round(V.h * V.dpr));
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  V.cx = w.left - g.left + w.width / 2; V.cy = w.top - g.top + w.height / 2;
+  V.s = Math.max(20, w.width / 2 - 8) / A;
+}
+const toWorld = (x, y) => ({ x: (x - V.left - V.cx) / V.s, y: (y - V.top - V.cy) / V.s });
+
+function recall() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
+function remember() { try { localStorage.setItem(STORE, JSON.stringify({ best: S.best, sound: S.sound })); } catch {} }
+
+/* ---------- sound: sine waves for round things, a square wave for corners ---------- */
+let ac = null, master = null, lastRound = 0;
+const M = { at: 0, step: 0, bar: 0, walk: 2, rng: Math.random };
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+const keyRoot = () => (S.world.music.root + 7 * S.form) % 12;          // each form moves the key one step round the circle of fifths
+const scaleNote = (base, step) => hz(base + keyRoot() + (S.world.music.minor ? MINOR : MAJOR)[step % 5] + 12 * Math.floor(step / 5));
+function audioOn() {
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = S.sound ? VOL : 0; master.connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+  } catch { ac = null; }
+}
+function tone(f0, f1, dur, type = 'sine', vol = 0.6, delay = 0) {
+  if (!ac || !S.sound) return;
+  try {
+    const t0 = ac.currentTime + Math.max(0, delay), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t0);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(master); o.start(t0); o.stop(t0 + dur + 0.03);
+  } catch {}
+}
+const sfx = {
+  bit() { const f = scaleNote(64, Math.floor(Math.min(1, S.meter / formOf(S.form).need) * 9)); tone(f, f, 0.1, 'sine', 0.45); },   // climbs the scale as the rim fills
+  round() { const n = performance.now(); if (n - lastRound < 45) return; lastRound = n; tone(330, 660, 0.12, 'sine', 0.5); },
+  ripple(vol = 0.65) { tone(180, 720, 0.32, 'sine', vol); },
+  up() { const r = 60 + keyRoot(); (S.world.music.minor ? [0, 3, 7, 12] : [0, 4, 7, 12]).forEach((s, i) => tone(hz(r + s), hz(r + s), 0.2, 'sine', 0.65, i * 0.07)); },
+  hit() { tone(220, 70, 0.28, 'square', 0.3); },
+  over() { [392, 330, 262, 196].forEach((f, i) => tone(f, f, 0.22, 'triangle', 0.6, 0.15 + i * 0.12)); },
+};
+function musicReset() { M.at = 0; M.step = 0; M.bar = 0; M.walk = 2; M.rng = mulberry32(S.world.seed ^ 0xC2B2AE35); }
+function musicTick() {                             // schedules the next few sixteenth notes a little ahead of time
+  if (!ac || !S.sound || S.mode !== 'playing') { M.at = 0; return; }
+  const m = S.world.music, now = ac.currentTime, sc = m.minor ? MINOR : MAJOR, stepDur = 15 / (m.bpm + Math.min(36, S.t / 6));
+  if (M.at < now) M.at = now + 0.06;
+  for (let guard = 0; M.at < now + 0.14 && guard < 8; guard++) {
+    const i = M.step, root = keyRoot(), when = M.at - now, play = (midi, dur, type, vol, late = 0) => tone(hz(midi), hz(midi), dur, type, vol, when + late);
+    if (m.bass[i]) play(48 + root + (i % 8 === 6 ? 7 : 0), 0.32, 'sine', 0.5);
+    if (m.arp[(i + M.bar) % 16]) {                 // the tune wanders one step at a time; its rhythm turns a notch every bar
+      M.walk = clamp(M.walk + Math.floor(M.rng() * 3) - 1, 0, 9);
+      const midi = 60 + root + sc[M.walk % 5] + 12 * Math.floor(M.walk / 5);
+      play(midi, 0.17, 'triangle', 0.2);
+      if (S.form >= 3) play(midi + 12, 0.14, 'sine', 0.08, stepDur);
+    }
+    if (S.form >= 1 && m.bell[i]) play(72 + root + sc[Math.floor(M.rng() * 5)], 0.5, 'sine', 0.16);
+    if (S.form >= 2 && m.tick[i]) play(96 + root, 0.03, 'sine', 0.07);
+    M.at += stepDur; M.step = (i + 1) % 16; if (!M.step) M.bar++;
+  }
+}
+
+/* ---------- interface ---------- */
+let toastTimer = 0;
+function toast(msg, ms = 2200) {
+  el.toast.textContent = msg; el.toast.classList.add('is-on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('is-on'), ms);
+}
+const TIPS = ['Fill the rim to get here, then choose a power.', 'Touch a corner and you drop a form, and lose its power.', 'The forms never run out.'];
+function showForm() {                              // the ladder is a window of four forms that slides as you climb
+  const first = Math.max(0, S.form - 2);
+  el.ladder.forEach((li, j) => {
+    const n = first + j, name = formName(n), pw = S.powers[n - 1], [b, tag, more] = li.children;
+    li.classList.toggle('is-done', n < S.form); li.classList.toggle('is-now', n === S.form);
+    if (n === S.form) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    b.textContent = name.length > 10 ? '\u2026' + name.slice(-9) : name; b.title = name;
+    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : 'a new power';
+    more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.' : TIPS[Math.min(2, n - S.form - 1)];
+  });
+  el.ripple.disabled = !(S.build.ripple && S.mode === 'playing');
+  el.rippleKey.textContent = S.build.ripple ? (coarse ? 'tap' : 'space') : 'locked';
+}
+function showSound() { el.sound.textContent = S.sound ? 'Sound on' : 'Sound off'; el.sound.setAttribute('aria-pressed', String(S.sound)); }
+function showWorld() {
+  const w = S.world, name = document.createElement('b');
+  name.textContent = `Arena ${w.name}.`;
+  el.sheet.replaceChildren(name, ` ${w.art.label[0].toUpperCase()}${w.art.label.slice(1)}, ${w.music.label}, ${w.species.length} kinds of corners.`);
+  el.replay.textContent = `Replay arena ${w.name}`;
+}
+function showHud() {
+  const sc = Math.round(S.score), best = Math.max(S.best, sc), b = S.build;
+  if (sc !== shown.score) { shown.score = sc; el.score.textContent = fmt(sc); }
+  if (best !== shown.best) { shown.best = best; el.best.textContent = fmt(best); }
+  const q = b.ripple ? Math.round((1 - S.p.cd / b.rippleCd) * 36) / 36 : 0;
+  if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
+}
+function setMode(m) {
+  S.mode = m;
+  game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
+  game.classList.toggle('in-run', m !== 'title' && m !== 'over');
+  el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing';
+  el.pause.disabled = !(m === 'playing' || m === 'paused');
+  el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
+  showForm();
+}
+function emblem(n) {                               // the title's rings, drawn the way the player's are
+  const f = formOf(n), R = 46 * f.r / 54, cs = el.emblem.children;
+  for (let i = 0; i < cs.length; i++) {
+    if (i < f.rings) { cs[i].setAttribute('r', (R * (f.rings - i) / f.rings).toFixed(2)); cs[i].style.display = ''; }
+    else cs[i].style.display = 'none';
+  }
+}
+function intro() {                                 // once, on load: circle, circler, circlerer, circlerest
+  if (calm) return;
+  let i = 0;
+  const step = () => {
+    if (S.mode !== 'title') i = 3;
+    emblem(i); el.wordmark.textContent = formName(i);
+    if (++i < 4) setTimeout(step, 520);
+  };
+  step();
+}
+
+/* ---------- a run ---------- */
+function resetRun(seed) {
+  S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = mulberry32(seed ^ 0x85EBCA6B);
+  Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
+    pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [] });
+  rebuild();
+  S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
+  Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
+  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5 };
+  input.keys.clear(); input.touchId = null;
+  musicReset(); showWorld();
+  for (let i = 0; i < 4; i++) spawnBit();
+}
+function begin(sameArena) {
+  audioOn(); resetRun(sameArena || S.fresh ? S.world.seed : newSeed()); S.fresh = false;
+  if (input.mode === 'mouse') aim(input.mx, input.my);
+  el.toast.classList.remove('is-on');
+  setMode('playing'); game.focus({ preventScroll: true });
+}
+function pause() {
+  if (S.mode !== 'playing') return;
+  input.keys.clear(); setMode('paused'); el.resume.focus({ preventScroll: true });
+}
+function resume() {
+  if (S.mode !== 'paused') return;
+  audioOn(); setMode('playing'); game.focus({ preventScroll: true });
+}
+function die() {
+  const p = S.p;
+  setMode('dying'); S.dying = 0; S.shake = 0.5; input.keys.clear();
+  for (let i = 0; i < 5; i++) puff(p.x, p.y, p.r * 0.6, p.r + 40 + i * 30, 0.45 + i * 0.07, 'pointy');
+  sfx.hit(); sfx.over();
+}
+function finish() {
+  const beat = Math.round(S.score) > S.best, top = S.topForm;
+  if (beat) S.best = Math.round(S.score);
+  remember();
+  el.epitaph.textContent =
+    top > 3 ? `You reached ${formName(top)}, ${top - 3} past circlerest.` :
+    top === 3 ? `You were the circlerest circle for ${S.hold.toFixed(1)} seconds.` :
+    top === 2 ? 'You got as far as circlerer. One form short of circlerest.' :
+    top === 1 ? 'You got as far as circler. Circlerest is two forms away.' :
+    'You stayed a plain circle. Collect roundness to grow rings.';
+  el.final.textContent = fmt(S.score); el.finalBest.textContent = fmt(S.best) + (beat ? ' new' : '');
+  el.finalTime.textContent = `${Math.round(S.t)} s`;
+  overAt = performance.now(); setMode('over');
+  setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
+}
+function openDraft() {
+  const name = formName(S.form);
+  S.offers = offer();
+  el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
+  el.draftSay.textContent = S.form === 3 ? 'You are the circlerest circle. Choose a circler power.' : 'Choose a circler power.';
+  el.opts.forEach((btn, i) => { btn.querySelector('b').textContent = S.offers[i].name + '.'; btn.querySelector('span span').textContent = S.offers[i].text; });
+  el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
+  setMode('choosing');
+}
+function choose(i) {
+  if (S.mode !== 'choosing' || performance.now() - draftAt < 350 || !S.offers[i]) return;
+  const pw = S.offers[i];
+  S.powers.push(pw); S.offers = null; if (pw.bonus) S.score += pw.bonus;
+  rebuild(); S.p.inv = Math.max(S.p.inv, 1);
+  setMode('playing'); game.focus({ preventScroll: true });
+  toast(`${formName(S.form)}. ${pw.name}.`);
+}
+
+function aim(x, y) {
+  const d = Math.hypot(x, y), m = A - S.p.r;
+  if (d > m) { x *= m / d; y *= m / d; }
+  S.p.tx = x; S.p.ty = y;
+}
+function puff(x, y, r0, r1, dur, tint) { if (S.puffs.length < 60) S.puffs.push({ x, y, r0, r1, dur, tint, t: 0 }); }
+function wave(max, dur) { const p = S.p; S.waves.push({ x: p.x, y: p.y, r0: p.r, r: p.r, max, dur, t: 0 }); }
+function eachMoon(fn) {                            // calls fn(x, y) for every moon; stops early if fn returns true
+  const p = S.p, b = S.build;
+  for (let i = 0; i < b.moons; i++) { const a = S.orbit + i * TAU / b.moons, d = p.r + b.orbitR; if (fn(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return true; }
+  for (let i = 0; i < b.counter; i++) { const a = -S.orbit * 0.7 + i * TAU / b.counter, d = p.r + b.orbitR + 52; if (fn(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return true; }
+  return false;
+}
+
+/* ---------- the director: spends a threat budget that rises and falls like breathing ---------- */
+function spawnBit() {
+  const p = S.p, R = S.rng; let x, y, n = 0;
+  do { const a = R() * TAU, r = 430 * Math.sqrt(R()); x = Math.cos(a) * r; y = Math.sin(a) * r; }
+  while (Math.hypot(x - p.x, y - p.y) < 130 && ++n < 8);
+  S.bits.push({ x, y, r: 10, val: 1, life: 10, age: 0 });
+}
+const toward = (ang, x, y) => Math.atan2(y - Math.sin(ang) * A, x - Math.cos(ang) * A);
+const speedOf = (sp, d) => Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
+const arrived = () => S.world.species.filter(sp => S.t >= sp.since[0] || S.form >= sp.since[1]);
+function foe(sp, ang, dir, speed, warn) {          // enters from the rim at angle ang, heading dir, after a warning
+  if (!sp.seen) { sp.seen = true; if (sp.index) toast(`New corners: ${sp.name}.`); }
+  S.foes.push({
+    sp, size: sp.size, ang, dir, speed, state: 'warn', t: warn, age: 0, phase: 0, bounces: sp.bounces, free: false,
+    x: Math.cos(ang) * (A + sp.size), y: Math.sin(ang) * (A + sp.size), vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed,
+    rot: sp.spin ? S.rng() * TAU : dir + Math.PI / 2,
+  });
+}
+function single(sp, d) {
+  const R = S.rng, p = S.p, a = R() * TAU, near = (x, y, j) => toward(a, x + span(R, -j, j), y + span(R, -j, j));
+  const dir = sp.gene === 'bounce' ? near(0, 0, 200) : sp.gene === 'dart' && R() < 0.25 ? near(0, 0, 250) : near(p.x, p.y, sp.gene === 'weave' ? 80 : 50);
+  foe(sp, a, dir, speedOf(sp, d), GENES[sp.gene].warn);
+}
+function formation(budget, d) {                    // a layout, an aim and a rhythm, drawn at random and filled with one kind of corner
+  const R = S.rng, p = S.p, sp = pick(R, arrived()), many = sp.gene === 'dart' || sp.gene === 'weave';
+  const n = clamp(Math.round(budget / sp.cost), 2, many ? 10 : sp.gene === 'seek' ? 5 : 3);
+  const layout = many ? pick(R, ['arc', 'ring', 'pair', 'rain']) : 'ring';
+  const aimAt = !many ? 'you' : layout === 'rain' ? 'across' : pick(R, ['centre', 'you', 'chord']);
+  const sweep = R() < 0.5 ? span(R, 0.1, 0.2) : 0, a0 = R() * TAU, fan = span(R, 0.5, 1.6), side = R() < 0.5 ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1) - 0.5;
+    const ang = layout === 'arc' ? a0 + u * fan : layout === 'ring' ? a0 + i * TAU / n
+      : layout === 'pair' ? a0 + (i % 2) * Math.PI + (Math.floor(i / 2) - (n - 2) / 4) * 0.14 : a0 + u * 1.9;
+    const dir = aimAt === 'you' ? toward(ang, p.x, p.y) : aimAt === 'across' ? a0 + Math.PI : toward(ang, 0, 0) + (aimAt === 'chord' ? 0.4 * side : 0);
+    foe(sp, ang, dir, speedOf(sp, d) * 0.9, 0.8 + i * sweep);
+  }
+}
+function direct(dt) {
+  const n = S.next, R = S.rng, w = S.world, d = S.t / 70 + S.form * 0.3;
+  if ((n.bit -= dt) <= 0) { n.bit = span(R, 0.9, 1.5); if (S.bits.length < 8) spawnBit(); }
+  const rate = (0.55 + 0.5 * d) * (1 + 0.4 * Math.sin(S.t * TAU / w.period + w.phase));
+  S.pot = Math.min(6, S.pot + rate * dt);
+  if (S.t > 18) S.wavePot += rate * 0.5 * dt;
+  if ((n.spawn -= dt) <= 0) {
+    n.spawn = span(R, 0.25, 0.75);
+    const seekers = S.foes.reduce((c, e) => c + (e.sp.gene === 'seek'), 0);
+    const pool = arrived().filter(sp => sp.cost <= S.pot && (sp.gene !== 'seek' || seekers < 8));
+    if (pool.length && S.foes.length < 48) { const sp = weighted(R, pool, k => 1 / k.cost); S.pot -= sp.cost; single(sp, d); }
+  }
+  if (S.wavePot >= n.waveCost) { S.wavePot -= n.waveCost; formation(n.waveCost, d); n.waveCost = span(R, 4, 8) + Math.min(6, d * 1.5); }
+}
+
+/* ---------- what happens ---------- */
+function collect(b) {
+  S.score += 10 * b.val * (S.form + 1); S.meter += b.val * S.build.worth;
+  puff(b.x, b.y, b.r, b.r + 18, 0.25, 'circle'); sfx.bit();
+  if (S.pending <= 0 && S.meter >= formOf(S.form).need) levelUp();
+}
+function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
+  const p = S.p;
+  S.form++; S.topForm = Math.max(S.topForm, S.form); S.meter = 0; S.shown = 0;
+  S.score += 100 * S.form; p.inv = Math.max(p.inv, 1.2); S.rise = { t: 0 }; S.pending = 0.5;
+  if (S.form > 3) wave(1100, 0.9); else wave(330, 0.5);          // past circlerest you come full circle
+  sfx.up(); showForm();
+}
+function castRipple() {
+  const p = S.p, b = S.build;
+  if (S.mode !== 'playing' || !b.ripple || p.cd > 0) return;
+  wave(b.rippleR, 0.5); p.cd = b.rippleCd; sfx.ripple();
+  for (let i = 1; i <= b.echo; i++) S.echoes.push(0.3 * i);
+}
+function roundOff(e) {
+  e.state = 'rounding'; e.t = 0; S.score += e.sp.pts;
+  puff(e.x, e.y, e.size * 0.6, e.size + 26, 0.3, 'circle'); sfx.round();
+}
+function dropBit(e) {
+  const val = e.sp.bit, d = Math.hypot(e.x, e.y), m = A - 24;
+  let x = e.x, y = e.y; if (d > m) { x *= m / d; y *= m / d; }
+  S.bits.push({ x, y, r: 8 + 3 * val, val, life: 8, age: 1 });
+}
+function hurt() {
+  const p = S.p;
+  if (S.form === 0) { die(); return; }
+  const lost = S.pending > 0 ? null : S.powers.pop();
+  S.pending = 0; S.form--; S.meter = 0; S.shown = 0; rebuild();
+  p.inv = S.build.grace; S.shake = 0.35;
+  wave(340, 0.35);
+  for (let i = 0; i < 3; i++) puff(p.x, p.y, p.r, p.r + 50 + i * 30, 0.35 + i * 0.08, 'pointy');
+  sfx.hit(); toast(`${lost ? `Lost ${lost.name}. ` : ''}Back to ${formName(S.form)}.`); showForm();
+}
+function touched(e) {                              // has a moon or a ripple reached this corner-haver?
+  const reach = e.size * 0.85 + S.build.moonR;
+  if (eachMoon((x, y) => Math.hypot(e.x - x, e.y - y) < reach)) return true;
+  for (const w of S.waves) if (Math.hypot(e.x - w.x, e.y - w.y) < w.r + e.size * 0.5) return true;
+  return false;
+}
+function fade(dt) {
+  for (let i = S.puffs.length - 1; i >= 0; i--) if ((S.puffs[i].t += dt) >= S.puffs[i].dur) S.puffs.splice(i, 1);
+  if (S.rise && (S.rise.t += dt) >= 0.45) S.rise = null;
+  S.shake = Math.max(0, S.shake - dt);
+}
+
+function update(dt) {
+  const p = S.p, f = formOf(S.form), b = S.build, K = input.keys;
+  S.t += dt; if (S.form >= 3) S.hold += dt;
+  p.inv = Math.max(0, p.inv - dt); p.cd = Math.max(0, p.cd - dt);
+  p.r += (f.r - p.r) * Math.min(1, dt * 10);
+  S.orbit += dt * b.orbitV;
+  S.shown += (Math.min(1, S.meter / f.need) - S.shown) * Math.min(1, dt * 12);
+  fade(dt);
+  if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); return; }
+
+  // roll
+  if (input.mode === 'keys') {
+    const kx = (K.has('r') ? 1 : 0) - (K.has('l') ? 1 : 0), ky = (K.has('d') ? 1 : 0) - (K.has('u') ? 1 : 0);
+    const n = Math.hypot(kx, ky) || 1, ease = Math.min(1, dt * 14);
+    p.vx += (kx / n * KEY_SPEED - p.vx) * ease; p.vy += (ky / n * KEY_SPEED - p.vy) * ease;
+  } else {
+    let vx = (p.tx - p.x) * FOLLOW, vy = (p.ty - p.y) * FOLLOW; const sp = Math.hypot(vx, vy);
+    if (sp > VMAX) { vx *= VMAX / sp; vy *= VMAX / sp; }
+    p.vx = vx; p.vy = vy;
+  }
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  const out = Math.hypot(p.x, p.y), lim = A - p.r;
+  if (out > lim) { p.x *= lim / out; p.y *= lim / out; }
+  if (input.mode === 'keys') { p.tx = p.x; p.ty = p.y; }
+
+  // ripples, and the powers that send them out unasked
+  for (let i = S.echoes.length - 1; i >= 0; i--) if ((S.echoes[i] -= dt) <= 0) { S.echoes.splice(i, 1); wave(b.rippleR * 0.85, 0.5); }
+  if (b.halo && (S.haloT += dt) >= b.halo) { S.haloT = 0; wave(Math.max(260, b.rippleR * 0.8), 0.5); sfx.ripple(0.35); }
+  for (let i = S.waves.length - 1; i >= 0; i--) {
+    const w = S.waves[i]; w.t += dt;
+    const u = Math.min(1, w.t / w.dur); w.r = w.r0 + (w.max - w.r0) * (1 - (1 - u) ** 3);
+    if (u >= 1) S.waves.splice(i, 1);
+  }
+
+  // roundness
+  const reach = p.r + b.reach;
+  for (let i = S.bits.length - 1; i >= 0; i--) {
+    const bit = S.bits[i]; bit.life -= dt; bit.age += dt;
+    const dx = p.x - bit.x, dy = p.y - bit.y, dist = Math.hypot(dx, dy) || 1;
+    if (dist < reach) { const v = Math.min(dist / dt, 260 + 520 * (1 - dist / reach)); bit.x += dx / dist * v * dt; bit.y += dy / dist * v * dt; }
+    if (dist < p.r + bit.r) { S.bits.splice(i, 1); collect(bit); }
+    else if (bit.life <= 0) S.bits.splice(i, 1);
+  }
+
+  // things with corners
+  let nearest = Infinity;
+  for (let i = S.foes.length - 1; i >= 0; i--) {
+    const e = S.foes[i], sp = e.sp;
+    if (e.state === 'warn') { if ((e.t -= dt) <= 0) e.state = 'live'; continue; }
+    if (e.state === 'rounding') {
+      e.t += dt; e.x += e.vx * dt * 0.25; e.y += e.vy * dt * 0.25;
+      if (e.t >= ROUND_T) { S.foes.splice(i, 1); dropBit(e); }
+      continue;
+    }
+    if (e.state === 'leaving') { if ((e.t += dt) >= 0.4) S.foes.splice(i, 1); continue; }
+    e.age += dt;
+    if (sp.gene === 'seek') {                      // turns towards you, then gives up
+      if (e.age > sp.life) { e.state = 'leaving'; e.t = 0; continue; }
+      let turn = Math.atan2(p.y - e.y, p.x - e.x) - e.dir; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      e.dir += clamp(turn, -sp.turn * dt, sp.turn * dt);
+      e.vx = Math.cos(e.dir) * e.speed; e.vy = Math.sin(e.dir) * e.speed;
+    } else if (sp.gene === 'weave') {              // snakes from side to side along its heading
+      e.phase += sp.freq * dt; const side = sp.amp * sp.freq * Math.cos(e.phase);
+      e.vx = Math.cos(e.dir) * e.speed - Math.sin(e.dir) * side; e.vy = Math.sin(e.dir) * e.speed + Math.cos(e.dir) * side;
+    } else if (sp.gene === 'spiral' && !e.free) {  // winds in towards the centre, then flies straight out
+      const r0 = Math.hypot(e.x, e.y) || 1, nx = e.x / r0, ny = e.y / r0, c = Math.cos(sp.pitch), s = Math.sin(sp.pitch);
+      e.vx = (-ny * sp.sgn * c - nx * s) * e.speed; e.vy = (nx * sp.sgn * c - ny * s) * e.speed;
+      if (r0 < 70) e.free = true;
+    }
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (sp.spin) e.rot += sp.spin * dt; else e.rot = Math.atan2(e.vy, e.vx) + Math.PI / 2;
+    const r = Math.hypot(e.x, e.y) || 1, outward = e.x * e.vx + e.y * e.vy > 0;
+    if (sp.gene === 'bounce' && outward && e.bounces > 0 && r > A - e.size * 0.8) {
+      const nx = e.x / r, ny = e.y / r, dot = e.vx * nx + e.vy * ny;
+      e.vx -= 2 * dot * nx; e.vy -= 2 * dot * ny; e.bounces--;
+    } else if (outward && r > A + e.size + 10) { S.foes.splice(i, 1); continue; }
+    if (touched(e)) { roundOff(e); continue; }
+    const gap = Math.hypot(e.x - p.x, e.y - p.y);
+    if (gap - e.size < nearest) nearest = gap - e.size;
+    if (p.inv <= 0 && gap < p.r * 0.9 * b.slim + e.size * sp.hit) { hurt(); if (S.mode !== 'playing') return; }
+  }
+  if (b.reflex && nearest < p.r + 80) castRipple();
+  // seekers jostle instead of stacking
+  const pack = S.foes.filter(e => e.sp.gene === 'seek' && e.state === 'live');
+  for (let i = 0; i < pack.length; i++) for (let j = i + 1; j < pack.length; j++) {
+    const a = pack[i], c = pack[j], dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = (a.size + c.size) * 0.95;
+    if (dd < min) { const push = (min - dd) / 2; a.x -= dx / dd * push; a.y -= dy / dd * push; c.x += dx / dd * push; c.y += dy / dd * push; }
+  }
+  direct(dt);
+}
+
+/* ---------- drawing ---------- */
+function polyPath(sides, R, k, spike) {            // k is roundness: 0 has corners, 1 is a circle
+  let m = sides, kk = k, inner = 1;
+  if (spike) { m = sides * 2; inner = spike + (1 - spike) * Math.min(1, k * 2); kk = Math.max(0, k * 2 - 1); }
+  const pts = [];
+  for (let i = 0; i < m; i++) { const a = -Math.PI / 2 + i * TAU / m, rr = spike && i % 2 ? R * inner : R; pts.push(Math.cos(a) * rr, Math.sin(a) * rr); }
+  const rc = kk * R * Math.cos(Math.PI / m) * 0.999;
+  ctx.beginPath();
+  if (rc < 0.01) { ctx.moveTo(pts[0], pts[1]); for (let i = 1; i < m; i++) ctx.lineTo(pts[2 * i], pts[2 * i + 1]); ctx.closePath(); return; }
+  ctx.moveTo((pts[2 * m - 2] + pts[0]) / 2, (pts[2 * m - 1] + pts[1]) / 2);
+  for (let i = 0; i < m; i++) { const j = (i + 1) % m; ctx.arcTo(pts[2 * i], pts[2 * i + 1], (pts[2 * i] + pts[2 * j]) / 2, (pts[2 * i + 1] + pts[2 * j + 1]) / 2, rc); }
+  ctx.closePath();
+}
+function twoTone(k, width) {                       // paints the current path pointy-red at k = 0, round-blue at k = 1
+  ctx.lineJoin = 'miter'; ctx.lineWidth = width;
+  if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = C.pointyFill; ctx.fill(); ctx.strokeStyle = C.pointy; ctx.stroke(); }
+  if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = C.circleFill; ctx.fill(); ctx.strokeStyle = C.circle; ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function drawArt(time) {
+  const a = S.world.art;
+  ctx.save(); ctx.rotate(a.tilt + (calm ? 0 : a.turn * time * 0.03));
+  ctx.strokeStyle = ctx.fillStyle = C.line; ctx.lineWidth = px(1); ctx.beginPath();
+  for (const c of a.circles) { ctx.moveTo(c[0] + c[2], c[1]); ctx.arc(c[0], c[1], c[2], 0, TAU); }
+  for (const l of a.lines) { ctx.moveTo(l[0], l[1]); ctx.lineTo(l[2], l[3]); }
+  if (a.path) { ctx.moveTo(a.path[0], a.path[1]); for (let i = 2; i < a.path.length; i += 2) ctx.lineTo(a.path[i], a.path[i + 1]); }
+  ctx.stroke();
+  if (a.dots.length) { const r = px(1.8); ctx.beginPath(); for (const d of a.dots) { ctx.moveTo(d[0] + r, d[1]); ctx.arc(d[0], d[1], r, 0, TAU); } ctx.fill(); }
+  ctx.restore();
+}
+function drawFoe(e) {
+  if (e.state === 'warn') return;
+  const sp = e.sp, k = e.state === 'rounding' ? Math.min(1, e.t / ROUND_T) : 0;
+  let sc = e.state === 'leaving' ? Math.max(0.001, 1 - e.t / 0.4) : 1;
+  if (k) { const m = sp.spike ? sp.sides * 2 : sp.sides; sc *= 1 + ((8 + 3 * sp.bit) / (e.size * Math.cos(Math.PI / m)) - 1) * k * k; }
+  ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.scale(sc, sc);
+  polyPath(sp.sides, e.size, k, sp.spike); twoTone(k, px(2) / sc);
+  ctx.restore();
+}
+function drawWarn(e, time) {
+  const c = Math.cos(e.ang), s = Math.sin(e.ang), tip = A - 32, base = A - 7, half = 12;
+  ctx.globalAlpha = calm ? 0.9 : 0.4 + 0.6 * Math.abs(Math.sin(time * 14));
+  ctx.fillStyle = C.pointy; ctx.beginPath();
+  ctx.moveTo(c * tip, s * tip); ctx.lineTo(c * base - s * half, s * base + c * half); ctx.lineTo(c * base + s * half, s * base - c * half);
+  ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawBit(b) {
+  const r = b.r * Math.min(1, b.age / 0.18);
+  ctx.globalAlpha = b.life < 2 && !calm && Math.floor(b.life * 8) % 2 ? 0.35 : 1;
+  ctx.fillStyle = C.circleFill; ctx.strokeStyle = C.circle; ctx.lineWidth = px(2);
+  ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = C.circle; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.3, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function ring(x, y, r, alpha, width, color) {
+  if (r <= 0 || alpha <= 0) return;
+  ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+}
+function drawPlayer(time) {
+  const p = S.p, f = formOf(S.form), b = S.build;
+  if (S.mode === 'dying' || S.mode === 'over') {    // cornered: the circle is squared off
+    const k = clamp(1 - S.dying / 0.45, 0, 1);
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
+    polyPath(4, p.r * Math.SQRT2, k); twoTone(k, px(2.5));
+    ctx.restore(); return;
+  }
+  if (b.reach >= 200) ring(p.x, p.y, p.r + b.reach + (calm ? 0 : 5 * Math.sin(time * 2.4)), 0.16, px(1.5), C.circle);
+  if (b.moons) ring(p.x, p.y, p.r + b.orbitR, 0.3, px(1), C.circle);
+  if (b.counter) ring(p.x, p.y, p.r + b.orbitR + 52, 0.22, px(1), C.circle);
+  ctx.fillStyle = C.circle;
+  eachMoon((x, y) => { ctx.beginPath(); ctx.arc(x, y, b.moonR, 0, TAU); ctx.fill(); });
+  if (b.ripple) {                                  // ripple charge
+    const ready = 1 - p.cd / b.rippleCd;
+    ctx.globalAlpha = ready >= 1 ? 0.9 : 0.45; ctx.strokeStyle = C.circle; ctx.lineWidth = px(2);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * ready); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = p.inv <= 0 ? 1 : calm ? 0.6 : Math.floor(p.inv * 14) % 2 ? 0.35 : 1;
+  ctx.fillStyle = C.circleFill; ctx.strokeStyle = C.circle;
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill(); ctx.lineWidth = px(2.5); ctx.stroke();
+  ctx.lineWidth = px(1.3);
+  for (let i = 1; i < f.rings; i++) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * i / f.rings, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function draw(time) {
+  const p = S.p;
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.clearRect(0, 0, V.w, V.h);
+  let jx = 0, jy = 0;
+  if (S.shake > 0 && !calm) { const m = S.shake * S.shake * 60; jx = rand(-m, m); jy = rand(-m, m); }
+  ctx.translate(V.cx + jx, V.cy + jy); ctx.scale(V.s, V.s); ctx.lineCap = 'round';
+
+  drawArt(time);
+  // the rim doubles as the roundness meter
+  ctx.strokeStyle = C.line; ctx.lineWidth = px(2); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.stroke();
+  if (S.mode !== 'title' && S.shown > 0.004) {
+    ctx.strokeStyle = C.circle; ctx.lineWidth = px(5);
+    ctx.beginPath(); ctx.arc(0, 0, A, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.shown)); ctx.stroke();
+  }
+  if (S.mode === 'title') return;
+
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.clip();
+  for (const b of S.bits) drawBit(b);
+  for (const w of S.waves) { const u = w.t / w.dur; ring(w.x, w.y, w.r, (1 - u) * 0.9, px(4 * (1 - u) + 1.5), C.circle); ring(w.x, w.y, w.r * 0.8, (1 - u) * 0.35, px(1.5), C.circle); }
+  for (const e of S.foes) drawFoe(e);
+  drawPlayer(time);
+  for (const f of S.puffs) { const u = f.t / f.dur; ring(f.x, f.y, f.r0 + (f.r1 - f.r0) * u, 1 - u, px(2), f.tint === 'pointy' ? C.pointy : C.circle); }
+  for (const e of S.foes) if (e.state === 'warn') drawWarn(e, time);
+  ctx.restore();
+  if (S.rise) {                                    // the filled rim shrinks onto the player and becomes its new rings
+    const u = Math.min(1, S.rise.t / 0.45), e = u * u * (3 - 2 * u);
+    ring(p.x * e, p.y * e, A + (p.r - A) * e, 1, px(5 - 2.5 * e), C.circle);
+  }
+  if (S.mode === 'paused' || S.mode === 'over' || S.mode === 'choosing') {
+    ctx.globalAlpha = 0.9; ctx.fillStyle = C.disc; ctx.beginPath(); ctx.arc(0, 0, A - px(4), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- loop ---------- */
+let last = 0;
+function frame(now) {
+  const dt = last ? Math.min(0.034, Math.max(0, (now - last) / 1000)) : 0; last = now;
+  if (S.mode === 'playing') update(dt);
+  else if (S.mode === 'dying') { S.dying += dt; fade(dt); if (S.dying >= 1) finish(); }
+  showHud(); draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- input ---------- */
+addEventListener('keydown', e => {
+  const onControl = e.target instanceof Element && e.target.closest('button,a');
+  if (S.mode === 'playing') {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castRipple(); return; }
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); return; }
+    const d = KEYS[e.code];
+    if (d) { e.preventDefault(); input.keys.add(d); input.mode = 'keys'; }
+  } else if (S.mode === 'paused') {
+    if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); resume(); }
+  } else if (S.mode === 'choosing') {
+    const i = ['1', '2', '3'].indexOf(e.key);
+    if (i >= 0) { e.preventDefault(); choose(i); }
+  } else if ((S.mode === 'title' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat && !onControl) {
+    if (S.mode === 'over' && performance.now() - overAt < 500) return;
+    e.preventDefault(); begin(false);
+  }
+});
+addEventListener('keyup', e => { const d = KEYS[e.code]; if (d) input.keys.delete(d); });
+addEventListener('blur', () => { input.keys.clear(); pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+game.addEventListener('pointerdown', e => {
+  if (e.target.closest('button') || S.mode !== 'playing') return;
+  if (e.pointerType === 'mouse') { if (e.button === 0) castRipple(); return; }
+  if (input.touchId === null) {
+    input.touchId = e.pointerId; input.lx = e.clientX; input.ly = e.clientY; input.downAt = performance.now(); input.moved = 0; input.mode = 'touch';
+    try { game.setPointerCapture(e.pointerId); } catch {}
+  } else castRipple();                             // a second finger ripples
+});
+game.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') {
+    const w = toWorld(e.clientX, e.clientY); input.mx = w.x; input.my = w.y; input.mode = 'mouse';
+    if (S.mode === 'playing') aim(w.x, w.y);
+    return;
+  }
+  if (e.pointerId !== input.touchId || S.mode !== 'playing') return;
+  const dx = e.clientX - input.lx, dy = e.clientY - input.ly;
+  input.lx = e.clientX; input.ly = e.clientY; input.moved += Math.hypot(dx, dy); input.mode = 'touch';
+  aim(S.p.tx + dx / V.s * TOUCH_GAIN, S.p.ty + dy / V.s * TOUCH_GAIN);
+});
+const lift = e => {
+  if (e.pointerId !== input.touchId) return;
+  input.touchId = null;
+  if (e.type === 'pointerup' && performance.now() - input.downAt < 220 && input.moved < 12) castRipple();   // a tap ripples
+};
+game.addEventListener('pointerup', lift); game.addEventListener('pointercancel', lift);
+
+el.play.addEventListener('click', () => begin(false));
+el.again.addEventListener('click', () => begin(false));
+el.replay.addEventListener('click', () => begin(true));
+el.resume.addEventListener('click', resume);
+el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
+el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });
+el.sound.addEventListener('click', () => {
+  S.sound = !S.sound; audioOn(); if (master) master.gain.value = S.sound ? VOL : 0;
+  showSound(); remember(); if (S.sound) tone(660, 880, 0.09);
+});
+el.ripple.addEventListener('pointerdown', e => { e.preventDefault(); castRipple(); });
+el.ripple.addEventListener('click', castRipple);
+
+/* ---------- start ---------- */
+function start(data) {
+  data = data || {};
+  const saved = recall(), num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : lo, lo, hi);
+  S.best = Math.max(num(saved.best, 0, 1e9), num(data.best, 0, 1e9));
+  S.sound = typeof data.sound === 'boolean' ? data.sound : saved.sound !== false;
+  readColors(); measure(); showSound();
+  const run = data.run;
+  if (run && Number.isFinite(+run.seed)) {         // the page was updated mid-run: bring the run back, paused
+    resetRun(+run.seed >>> 0); S.fresh = false;
+    S.powers = (Array.isArray(run.powers) ? run.powers : []).filter(pw => pw && Array.isArray(pw.mods)).slice(0, 60).map(pw => ({
+      id: String(pw.id || ''), name: String(pw.name || 'Power').slice(0, 40), text: String(pw.text || '').slice(0, 90),
+      mods: pw.mods.filter(m => Array.isArray(m) && m[0] in BASE && ['add', 'mul', 'set'].includes(m[1]) && Number.isFinite(m[2])),
+    }));
+    S.form = S.powers.length + (run.draft ? 1 : 0); S.topForm = Math.max(S.form, Math.round(num(run.topForm, 0, 999)));
+    S.t = num(run.t, 0, 1e6); S.score = num(run.score, 0, 1e9); S.hold = num(run.hold, 0, 1e6);
+    S.meter = num(run.meter, 0, formOf(S.form).need - 1); S.p.r = formOf(S.form).r; S.p.inv = 2;
+    if (run.draft) S.pending = 0.05;               // a power was still waiting to be chosen
+    rebuild(); setMode('paused');
+  } else { S.world = makeWorld(newSeed()); showWorld(); setMode('title'); intro(); }
+  new ResizeObserver(measure).observe(game); new ResizeObserver(measure).observe(well);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+  setInterval(musicTick, 30);
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({
+  best: S.best, sound: S.sound,
+  run: ['playing', 'paused', 'choosing'].includes(S.mode)
+    ? { seed: S.world.seed, t: S.t, score: S.score, topForm: S.topForm, meter: S.meter, hold: S.hold, draft: S.form > S.powers.length,
+        powers: S.powers.map(({ id, name, text, mods }) => ({ id, name, text, mods })) }
+    : null,
+}));
+window.circlerest = { S, V, input, formName, makeWorld, begin, choose };
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
