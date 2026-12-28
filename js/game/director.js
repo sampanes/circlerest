@@ -4,7 +4,7 @@ import { A } from '../config.js';
 import { GENES } from '../world/bestiary.js';
 import { S } from '../state.js';
 import { toast } from '../ui/hud.js';
-import { hitsFor, speedUp } from './scaling.js';
+import { swarm, heavy } from './scaling.js';
 
 /* ---------- the director: spends a threat budget that rises and falls like breathing ---------- */
 function spawnBit() {
@@ -14,12 +14,12 @@ function spawnBit() {
   S.bits.push({ x, y, r: 10, val: 1, life: 10, age: 0 });
 }
 const toward = (ang, x, y) => Math.atan2(y - Math.sin(ang) * A, x - Math.cos(ang) * A);
-const speedOf = (sp, d) => speedUp(S.form) * Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
+const speedOf = (sp, d) => Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
 const arrived = () => S.world.species.filter(sp => S.t >= sp.since[0] || S.form >= sp.since[1]);
-function foe(sp, ang, dir, speed, warn) {          // enters from the rim at angle ang, heading dir, after a warning
+function foe(sp, ang, dir, speed, warn, hp = 1) {          // enters from the rim at angle ang, heading dir, after a warning
   if (!sp.seen) { sp.seen = true; if (sp.index) toast(`New corners: ${sp.name}.`); }
   S.foes.push({
-    sp, size: sp.size, ang, dir, speed, state: 'warn', t: warn, age: 0, hp: hitsFor(S.form), safe: 0, phase: 0, bounces: sp.bounces, free: false,
+    sp, size: sp.size, ang, dir, speed, state: 'warn', t: warn, age: 0, hp, full: hp, safe: 0, phase: 0, bounces: sp.bounces, free: false,
     x: Math.cos(ang) * (A + sp.size), y: Math.sin(ang) * (A + sp.size), vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed,
     rot: sp.spin ? S.rng() * TAU : dir + Math.PI / 2,
   });
@@ -43,17 +43,27 @@ function formation(budget, d) {                    // a layout, an aim and a rhy
     foe(sp, ang, dir, speedOf(sp, d) * 0.9, 0.8 + i * sweep);
   }
 }
+function sendHeavy(dt) {
+  const h = heavy(S.form), sp = S.world.heavy;
+  if (!h || (S.next.heavy -= dt) > 0) return;
+  S.next.heavy = h.every;
+  if (S.foes.reduce((n, e) => n + (e.sp === sp), 0) >= h.most) return;
+  const a = S.rng() * TAU;
+  foe(sp, a, toward(a, S.p.x, S.p.y), h.speed, 1.2, h.hp);
+}
 function direct(dt) {
   const n = S.next, R = S.rng, w = S.world, d = S.t / 70 + S.form * 0.3;
   if ((n.bit -= dt) <= 0) { n.bit = span(R, 0.9, 1.5); if (S.bits.length < 8) spawnBit(); }
-  const rate = (0.55 + 0.5 * d) * (1 + 0.4 * Math.sin(S.t * TAU / w.period + w.phase));
-  S.pot = Math.min(6, S.pot + rate * dt);
-  if (S.t > 18) S.wavePot += rate * 0.5 * dt;
+  const crowd = swarm(S.form);
+  sendHeavy(dt);
+  const rate = crowd * (0.55 + 0.5 * d) * (1 + 0.4 * Math.sin(S.t * TAU / w.period + w.phase));
+  S.pot = Math.min(6 * crowd, S.pot + rate * dt);
+  if (S.t > 18) S.wavePot += rate / crowd * 0.5 * dt;
   if ((n.spawn -= dt) <= 0) {
-    n.spawn = span(R, 0.25, 0.75);
-    const seekers = S.foes.reduce((c, e) => c + (e.sp.gene === 'seek'), 0);
+    n.spawn = span(R, 0.25, 0.75) / crowd;
+    const seekers = S.foes.reduce((c, e) => c + (e.sp.gene === 'seek' && !e.sp.heavy), 0);
     const pool = arrived().filter(sp => sp.cost <= S.pot && (sp.gene !== 'seek' || seekers < 8));
-    if (pool.length && S.foes.length < 48) { const sp = weighted(R, pool, k => 1 / k.cost); S.pot -= sp.cost; single(sp, d); }
+    if (pool.length && S.foes.length < 32 + 16 * crowd) { const sp = weighted(R, pool, k => 1 / k.cost); S.pot -= sp.cost; single(sp, d); }
   }
   if (S.wavePot >= n.waveCost) { S.wavePot -= n.waveCost; formation(n.waveCost, d); n.waveCost = span(R, 4, 8) + Math.min(6, d * 1.5); }
 }

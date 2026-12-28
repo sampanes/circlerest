@@ -15,9 +15,9 @@ function polyPath(sides, R, k, spike) {            // k is roundness: 0 has corn
   for (let i = 0; i < m; i++) { const j = (i + 1) % m; ctx.arcTo(pts[2 * i], pts[2 * i + 1], (pts[2 * i] + pts[2 * j]) / 2, (pts[2 * i + 1] + pts[2 * j + 1]) / 2, rc); }
   ctx.closePath();
 }
-function twoTone(k, width) {                       // paints the current path pointy-red at k = 0, round-blue at k = 1
+function twoTone(k, width, edge = C.pointy, fill = C.pointyFill) {                       // paints the current path pointy-red at k = 0, round-blue at k = 1
   ctx.lineJoin = 'miter'; ctx.lineWidth = width;
-  if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = C.pointyFill; ctx.fill(); ctx.strokeStyle = C.pointy; ctx.stroke(); }
+  if (k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = edge; ctx.stroke(); }
   if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = C.circleFill; ctx.fill(); ctx.strokeStyle = C.circle; ctx.stroke(); }
   ctx.globalAlpha = 1;
 }

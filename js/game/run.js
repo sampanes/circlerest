@@ -27,7 +27,7 @@ function resetRun(seed) {
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
-  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5 };
+  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5, heavy: 1 };
   input.keys.clear(); input.touchId = null;
   musicReset(); showWorld(); forgetLink(seed);
   for (let i = 0; i < 4; i++) spawnBit();
@@ -66,7 +66,7 @@ function finish() {
   remember();
   el.verdict.textContent = !S.won ? 'cornered' : off ? 'you win' : 'perfect pi'; el.verdict.classList.toggle('is-lost', !S.won);
   el.epitaph.textContent =
-    S.won ? (!off ? 'You landed right on pi. Nothing is rounder.' : score < TARGET ? `You stopped ${fmt(off)} short of pi.` : `You rolled ${fmt(off)} past pi.`) :
+    S.won ? (!off ? '3.141592. Nothing is rounder.' : score < TARGET ? `You stopped ${fmt(off)} short of pi.` : `You rolled ${fmt(off)} past pi.`) :
     top > 3 ? `You reached ${formLabel(top)}, ${top - 3} past circlerest.` :
     top === 3 ? `You were the circlerest circle for ${S.hold.toFixed(1)} seconds.` :
     top === 2 ? 'You got as far as circlerer. One form short of circlerest.' :
@@ -90,9 +90,9 @@ function choose(i) {
   if (S.mode !== 'choosing' || performance.now() - draftAt < 350 || !S.offers[i]) return;
   const pw = S.offers[i];
   S.powers.push(pw); S.offers = null; note(PICKED + codeOf(pw.id));
-  if (pw.bonus) earn(0, pw.bonus);
+  if (pw.bonus) earn(pw.bonus);
   if (pw.shield) S.shields += pw.shield;
-  if (pw.blast) wave(1100, 0.7, true);
+  if (pw.blast) wave(1100, 0.7, Infinity);
   rebuild(); S.p.inv = Math.max(S.p.inv, 1);
   setMode('playing'); game.focus({ preventScroll: true });
   toast(`${formLabel(S.form)}. ${pw.name}.`);

@@ -39,7 +39,7 @@ function draw(time) {
   for (const w of S.waves) { const u = w.t / w.dur; ring(w.x, w.y, w.r, (1 - u) * 0.9, px(4 * (1 - u) + 1.5), C.circle); ring(w.x, w.y, w.r * 0.8, (1 - u) * 0.35, px(1.5), C.circle); }
   for (const e of S.foes) drawFoe(e);
   drawPlayer(time);
-  for (const f of S.puffs) { const u = f.t / f.dur; ring(f.x, f.y, f.r0 + (f.r1 - f.r0) * u, 1 - u, px(2), f.tint === 'pointy' ? C.pointy : C.circle); }
+  for (const f of S.puffs) { const u = f.t / f.dur; ring(f.x, f.y, f.r0 + (f.r1 - f.r0) * u, 1 - u, px(2), f.tint === 'heavy' ? C.heavy : f.tint === 'pointy' ? C.pointy : C.circle); }
   for (const e of S.foes) if (e.state === 'warn') drawWarn(e, time);
   ctx.restore();
   if (S.rise) {                                    // the filled rim shrinks onto the player and becomes its new rings

@@ -11,6 +11,11 @@ const GENES = {
 };
 const SHAPES = ['triangle', 'square', 'pentagon', 'hexagon', 'heptagon', 'octagon'];
 const GATES = [[0, 0], [10, 1], [40, 2], [75, 3], [110, 4], [150, 5]];   // each kind arrives after this many seconds, or at this form
+function makeHeavy(R) {                            // the one that takes many hits: big, slow, and it follows you
+  const sides = 5 + Math.floor(R() * 4), spike = R() < 0.5 ? 0.7 : 0;
+  return { index: 9, heavy: true, gene: 'seek', sides, spike, elite: 1, cost: Infinity, seen: false, size: 50, hit: 0.8, spin: 0.5, turn: 1.6, life: 45,
+    bounces: 0, pts: 100, bit: 3, name: `heavy ${spike ? sides + '-point star' : SHAPES[sides - 3]}, takes many hits` };
+}
 function bestiary(R) {
   const genes = ['dart', 'seek', ...shuffle(R, ['weave', 'bounce', 'spiral']), pick(R, ['dart', 'weave', 'bounce', 'spiral'])];
   const taken = new Set();
@@ -33,4 +38,4 @@ function bestiary(R) {
   });
 }
 
-export { GENES, bestiary };
+export { GENES, bestiary, makeHeavy };

@@ -5,6 +5,7 @@ import { formOf } from '../world/forms.js';
 import { S } from '../state.js';
 import { ctx } from '../ui/dom.js';
 import { C, px } from '../ui/view.js';
+import { inStretch, WORTH } from '../game/pi.js';
 import { eachMoon } from '../game/effects.js';
 import { polyPath, twoTone, ring } from './shapes.js';
 
@@ -14,17 +15,18 @@ function drawFoe(e) {
   let sc = e.state === 'leaving' ? Math.max(0.001, 1 - e.t / 0.4) : 1;
   if (k) { const m = sp.spike ? sp.sides * 2 : sp.sides; sc *= 1 + ((8 + 3 * sp.bit) / (e.size * Math.cos(Math.PI / m)) - 1) * k * k; }
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.scale(sc, sc);
-  polyPath(sp.sides, e.size, k, sp.spike); twoTone(k, px(2) / sc);
-  if (!k && e.hp > 1) {                            // inner outlines for the extra hits it can take, as far as they fit
-    ctx.lineWidth = px(1);
-    for (let i = 1; i < Math.min(3, e.hp); i++) { polyPath(sp.sides, e.size * (1 - 0.32 * i), 0, sp.spike); ctx.stroke(); }
+  polyPath(sp.sides, e.size, k, sp.spike);
+  if (sp.heavy) twoTone(k, px(3) / sc, C.heavy, C.heavyFill); else twoTone(k, px(2) / sc);
+  if (sp.heavy && !k) {                            // its inner outlines wear away as it is hit
+    ctx.lineWidth = px(1.5); ctx.strokeStyle = C.heavy;
+    for (let i = 1; i < Math.ceil(e.hp / e.full * 4); i++) { polyPath(sp.sides, e.size * (1 - 0.23 * i), 0, sp.spike); ctx.stroke(); }
   }
   ctx.restore();
 }
 function drawWarn(e, time) {
-  const c = Math.cos(e.ang), s = Math.sin(e.ang), tip = A - 32, base = A - 7, half = 12;
+  const c = Math.cos(e.ang), s = Math.sin(e.ang), tip = A - 32, base = A - 7, half = e.sp.heavy ? 22 : 12;
   ctx.globalAlpha = calm ? 0.9 : 0.4 + 0.6 * Math.abs(Math.sin(time * 14));
-  ctx.fillStyle = C.pointy; ctx.beginPath();
+  ctx.fillStyle = e.sp.heavy ? C.heavy : C.pointy; ctx.beginPath();
   ctx.moveTo(c * tip, s * tip); ctx.lineTo(c * base - s * half, s * base + c * half); ctx.lineTo(c * base + s * half, s * base - c * half);
   ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
 }
@@ -34,6 +36,7 @@ function drawBit(b) {
   ctx.fillStyle = C.circleFill; ctx.strokeStyle = C.circle; ctx.lineWidth = px(2);
   ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.fillStyle = C.circle; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.3, 0, TAU); ctx.fill();
+  if (inStretch()) { ctx.fillStyle = C.ink; ctx.font = `700 ${px(12)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(WORTH[b.val], b.x, b.y - r - px(4)); }
   ctx.globalAlpha = 1;
 }
 function drawPlayer(time) {

@@ -9,6 +9,7 @@ const px = n => n / V.s;                          // n CSS pixels, in world unit
 function readColors() {
   const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
   C.disc = g('--disc'); C.line = g('--line'); C.circle = g('--circle'); C.circleFill = g('--circle-fill');
+  C.heavy = g('--heavy'); C.heavyFill = g('--heavy-fill'); C.ink = g('--ink');
   C.pointy = g('--pointy'); C.pointyFill = g('--pointy-fill');
 }
 function measure() {
