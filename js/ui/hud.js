@@ -30,7 +30,7 @@ function showWorld() {
   const w = S.world, name = document.createElement('b');
   name.textContent = `Arena ${w.name}.`;
   el.sheet.replaceChildren(name, ` ${w.art.label[0].toUpperCase()}${w.art.label.slice(1)}, ${w.music.label}, ${w.species.length} kinds of corners.`);
-  el.replay.textContent = `Replay arena ${w.name}`;
+  el.replay.textContent = `Replay arena ${w.name}`; el.share.textContent = `Share arena ${w.name}`;
 }
 function showHud() {
   const sc = Math.round(S.score), best = Math.max(S.best, sc), b = S.build;

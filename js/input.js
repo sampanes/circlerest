@@ -5,6 +5,7 @@ import { remember } from './storage.js';
 import { game, el } from './ui/dom.js';
 import { V, toWorld } from './ui/view.js';
 import { showSound } from './ui/hud.js';
+import { shareArena } from './ui/share.js';
 import { master, audioOn, tone } from './audio/synth.js';
 import { overAt, begin, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
@@ -61,6 +62,7 @@ game.addEventListener('pointerup', lift); game.addEventListener('pointercancel',
 el.play.addEventListener('click', () => begin(false));
 el.again.addEventListener('click', () => begin(false));
 el.replay.addEventListener('click', () => begin(true));
+el.share.addEventListener('click', shareArena);
 el.resume.addEventListener('click', resume);
 el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
 el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });

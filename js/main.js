@@ -6,7 +6,8 @@ import { makeWorld } from './world/world.js';
 import { BASE } from './world/powers.js';
 import { S, input } from './state.js';
 import { recall } from './storage.js';
-import { game, well } from './ui/dom.js';
+import { game, well, el } from './ui/dom.js';
+import { linkedSeed } from './ui/share.js';
 import { V, readColors, measure } from './ui/view.js';
 import { showSound, showWorld, showHud, setMode } from './ui/hud.js';
 import { intro } from './ui/title.js';
@@ -43,7 +44,11 @@ function start(data) {
     S.meter = num(run.meter, 0, formOf(S.form).need - 1); S.p.r = formOf(S.form).r; S.p.inv = 2;
     if (run.draft) S.pending = 0.05;               // a power was still waiting to be chosen
     rebuild(); setMode('paused');
-  } else { S.world = makeWorld(newSeed()); showWorld(); setMode('title'); intro(); }
+  } else {
+    const linked = linkedSeed();                   // someone shared an arena: the first run plays it
+    S.world = makeWorld(linked ?? newSeed()); showWorld(); setMode('title'); intro();
+    if (linked !== null) el.play.textContent = `Play arena ${S.world.name}`;
+  }
   new ResizeObserver(measure).observe(game); new ResizeObserver(measure).observe(well);
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
   new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });

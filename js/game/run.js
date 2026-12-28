@@ -8,6 +8,7 @@ import { S, input } from '../state.js';
 import { remember } from '../storage.js';
 import { game, el } from '../ui/dom.js';
 import { toast, showWorld, setMode } from '../ui/hud.js';
+import { forgetLink } from '../ui/share.js';
 import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
@@ -25,7 +26,7 @@ function resetRun(seed) {
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
   S.next = { bit: 0.4, spawn: 0.5, waveCost: 5 };
   input.keys.clear(); input.touchId = null;
-  musicReset(); showWorld();
+  musicReset(); showWorld(); forgetLink(seed);
   for (let i = 0; i < 4; i++) spawnBit();
 }
 function begin(sameArena) {
