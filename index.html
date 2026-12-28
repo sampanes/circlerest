@@ -42,7 +42,8 @@
     <section class="card" id="title-card">
       <svg class="emblem" id="emblem" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46"/><circle r="39.43"/><circle r="32.86"/><circle r="26.29"/><circle r="19.71"/><circle r="13.14"/><circle r="6.57"/></svg>
       <h1 class="wordmark"><span class="sizer" aria-hidden="true">circlerest</span><span id="wordmark">circlerest</span></h1>
-      <p class="pitch">You are a circle. Collect roundness, round off anything with corners, and choose a circler power each time you grow.</p>
+      <p class="pitch">You are a circle. Collect roundness, round off anything with corners, and choose a circler power each time you grow. Reach 3,141,590 to win. The closer you land, the better.</p>
+      <p class="pitch old-best" id="old-best" hidden></p>
       <button class="go" id="play" type="button">Play</button>
     </section>
     <section class="card" id="draft-card" hidden>
@@ -55,17 +56,25 @@
       </div>
     </section>
     <section class="card" id="over-card" hidden>
-      <h2 class="verdict is-lost">cornered</h2>
+      <h2 class="verdict is-lost" id="verdict">cornered</h2>
       <p class="pitch" id="epitaph"></p>
       <dl class="tally"><div><dt>score</dt><dd id="final">0</dd></div><div><dt>best</dt><dd id="final-best">0</dd></div><div><dt>time</dt><dd id="final-time">0 s</dd></div></dl>
       <button class="go" id="again" type="button">Play a new arena</button>
       <button class="alt" id="replay" type="button">Replay this arena</button>
-      <button class="alt" id="share" type="button">Share this arena</button>
+      <div class="pair"><button class="alt" id="levels" type="button">Level by level</button><button class="alt" id="share" type="button">Share this run</button></div>
+    </section>
+    <section class="card" id="run-card" hidden>
+      <h2 class="verdict" id="run-name"></h2>
+      <p class="pitch" id="run-sum"></p>
+      <ol class="run-list" id="run-list" tabindex="0" aria-label="The run, level by level"></ol>
+      <button class="go" id="run-play" type="button">Play this arena</button>
+      <button class="alt" id="run-back" type="button">Back</button>
     </section>
     <section class="card" id="pause-card" hidden>
       <h2 class="verdict">paused</h2>
       <p class="pitch">Everything with corners is holding still.</p>
       <button class="go" id="resume" type="button">Resume</button>
+      <button class="alt" id="stop" type="button" hidden></button>
     </section>
   </div>
 </div>

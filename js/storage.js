@@ -1,11 +1,20 @@
-/* What survives a reload: best score and the sound setting. */
-import { STORE } from './config.js';
+/* What survives a reload: the best score, the best win, and the sound setting. */
+import { STORE, OLD_STORE } from './config.js';
 import { S } from './state.js';
 
-function recall() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } }
+const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+const isWin = w => !!w && [w.off, w.t, w.score].every(Number.isFinite);
+function closer(a, b) {                            // the better of two wins: nearest to pi, then fastest
+  if (!isWin(a) || !isWin(b)) return isWin(a) ? a : isWin(b) ? b : null;
+  return b.off < a.off || (b.off === a.off && b.t < a.t) ? b : a;
+}
+function recall() {                                // scores from before the finish line are kept, but not compared with new ones
+  const old = read(OLD_STORE), now = read(STORE);
+  return { best: +now.best || 0, win: closer(now.win, null), sound: now.sound ?? old.sound, oldBest: +old.best || 0 };
+}
 function remember() {                              // counts a run still in progress, and never lowers a best saved by another tab
-  const best = Math.max(S.best, Math.round(S.score), +recall().best || 0);
-  try { localStorage.setItem(STORE, JSON.stringify({ best, sound: S.sound })); } catch {}
+  const saved = recall(), best = Math.max(S.best, Math.round(S.score), saved.best), win = closer(S.win, saved.win);
+  try { localStorage.setItem(STORE, JSON.stringify({ best, win, sound: S.sound })); } catch {}
 }
 
-export { recall, remember };
+export { recall, remember, closer };

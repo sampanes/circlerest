@@ -1,5 +1,5 @@
 /* Entry point: restores saved data, starts the loop. */
-import { clamp } from './lib/math.js';
+import { clamp, fmt } from './lib/math.js';
 import { newSeed } from './lib/random.js';
 import { formName, formOf } from './world/forms.js';
 import { makeWorld } from './world/world.js';
@@ -7,9 +7,10 @@ import { BASE } from './world/powers.js';
 import { S, input } from './state.js';
 import { recall } from './storage.js';
 import { game, well, el } from './ui/dom.js';
-import { linkedSeed } from './ui/share.js';
+import { showRun } from './ui/review.js';
+import { linkedSeed, hasLinkedRun, linkedRun } from './ui/share.js';
 import { V, readColors, measure } from './ui/view.js';
-import { showSound, showWorld, showHud, setMode } from './ui/hud.js';
+import { toast, showSound, showWorld, showHud, setMode } from './ui/hud.js';
 import { intro } from './ui/title.js';
 import { musicTick } from './audio/sequencer.js';
 import { rebuild, resetRun, begin, finish, choose } from './game/run.js';
@@ -30,6 +31,8 @@ function start(data) {
   data = data || {};
   const saved = recall(), num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : lo, lo, hi);
   S.best = Math.max(num(saved.best, 0, 1e9), num(data.best, 0, 1e9));
+  S.win = saved.win;
+  if (saved.oldBest) { el.oldBest.textContent = `Your best before there was a finish line: ${fmt(saved.oldBest)}.`; el.oldBest.hidden = false; }
   S.sound = typeof data.sound === 'boolean' ? data.sound : saved.sound !== false;
   readColors(); measure(); showSound();
   const run = data.run;
@@ -46,7 +49,10 @@ function start(data) {
     rebuild(); setMode('paused');
   } else {
     const linked = linkedSeed();                   // someone shared an arena: the first run plays it
-    S.world = makeWorld(linked ?? newSeed()); showWorld(); setMode('title'); intro();
+    const run = linked !== null && hasLinkedRun() ? linkedRun() : null;
+    S.world = makeWorld(linked ?? newSeed()); showWorld();
+    if (run) showRun(run, false); else { setMode('title'); intro(); }
+    if (linked !== null && hasLinkedRun() && !run) toast('That run link is damaged or was changed, but the arena still works.', 5000);
     if (linked !== null) el.play.textContent = `Play arena ${S.world.name}`;
   }
   new ResizeObserver(measure).observe(game); new ResizeObserver(measure).observe(well);

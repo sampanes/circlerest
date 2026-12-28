@@ -1,0 +1,50 @@
+/* The record of a run, level by level, and how it packs into a link. */
+import { S } from '../state.js';
+
+const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cost a form, one a shield took, one before a power was chosen; then powers
+const VERSION = 1;
+function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
+const takeReceipt = () => ({ seed: S.world.seed, won: S.won, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
+
+function levels(rec) {                             // the log as rows, with the form each step left you on
+  let form = 0;
+  return rec.log.map(e => ({ ...e, form: e.what >= PICKED ? ++form : e.what === DROPPED ? --form : form }));
+}
+const topForm = rec => levels(rec).reduce((m, e) => Math.max(m, e.form), 0);
+const hitsTaken = rec => rec.log.filter(e => e.what < PICKED).length + (rec.won ? 0 : 1);
+
+function checksum(bytes, seed) {                   // catches typos and edited numbers; it is not cryptography
+  let h = seed ^ 0x811C9DC5;
+  for (const b of bytes) h = Math.imul(h ^ b, 16777619);
+  return (h ^ h >>> 15) >>> 0;
+}
+function pack(rec) {                               // small numbers in 7-bit groups, each step stored as the change since the last
+  const out = [], put = n => { while (n > 127) { out.push(n % 128 + 128); n = Math.floor(n / 128); } out.push(n); };
+  put(VERSION); put(rec.won ? 1 : 0); put(rec.log.length);
+  let t = 0, score = 0;
+  for (const e of [...rec.log, { t: rec.t, score: rec.score }]) {
+    if ('what' in e) put(e.what);
+    put(e.t - t); put(e.score - score); t = e.t; score = e.score;
+  }
+  put(checksum(out, rec.seed));
+  return btoa(String.fromCharCode(...out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unpack(text, seed) {                      // null unless every byte adds up
+  try {
+    if (!/^[\w-]{4,8000}$/.test(text)) return null;
+    const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    let at = 0;
+    const get = () => { let n = 0, m = 1, b; do { if (at >= bytes.length) throw new Error('short'); b = bytes[at++]; n += (b & 127) * m; m *= 128; } while (b > 127); return n; };
+    if (get() !== VERSION) return null;
+    const won = get() === 1, count = get(), log = [];
+    let t = 0, score = 0;
+    for (let i = 0; i < count; i++) { const what = get(); t += get(); score += get(); log.push({ what, t, score }); }
+    t += get(); score += get();
+    const end = at;
+    if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
+    const rec = { seed, won, t, score, log };
+    return levels(rec).every(e => e.form >= 0) ? rec : null;
+  } catch { return null; }
+}
+
+export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, levels, topForm, hitsTaken, pack, unpack };

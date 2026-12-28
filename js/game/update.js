@@ -4,10 +4,12 @@ import { A, ROUND_T, FOLLOW, VMAX, KEY_SPEED } from '../config.js';
 import { formOf } from '../world/forms.js';
 import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
-import { openDraft } from './run.js';
+import { openDraft, win } from './run.js';
+import { TARGET, inStretch } from './pi.js';
+import { toast } from '../ui/hud.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
-import { collect, castRipple, roundOff, dropBit, hurt, touched } from './rules.js';
+import { collect, castRipple, roundOff, dropBit, hurt, struck } from './rules.js';
 
 function update(dt) {
   const p = S.p, f = formOf(S.form), b = S.build, K = input.keys;
@@ -85,7 +87,7 @@ function update(dt) {
       const nx = e.x / r, ny = e.y / r, dot = e.vx * nx + e.vy * ny;
       e.vx -= 2 * dot * nx; e.vy -= 2 * dot * ny; e.bounces--;
     } else if (outward && r > A + e.size + 10) { S.foes.splice(i, 1); continue; }
-    if (touched(e)) { roundOff(e); continue; }
+    if (struck(e, dt)) { roundOff(e); continue; }
     const gap = Math.hypot(e.x - p.x, e.y - p.y);
     if (gap - e.size < nearest) nearest = gap - e.size;
     if (p.inv <= 0 && gap < p.r * 0.9 * b.slim + e.size * sp.hit) { hurt(); if (S.mode !== 'playing') return; }
@@ -97,6 +99,8 @@ function update(dt) {
     const a = pack[i], c = pack[j], dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = (a.size + c.size) * 0.95;
     if (dd < min) { const push = (min - dd) / 2; a.x -= dx / dd * push; a.y -= dy / dd * push; c.x += dx / dd * push; c.y += dy / dd * push; }
   }
+  if (inStretch() && !S.stretch) { S.stretch = true; toast('3,141,000. Multipliers off. Land on 3,141,59_, or pause to stop short.', 5000); }
+  if (S.score >= TARGET) { win(); return; }
   direct(dt);
 }
 

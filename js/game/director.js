@@ -4,6 +4,7 @@ import { A } from '../config.js';
 import { GENES } from '../world/bestiary.js';
 import { S } from '../state.js';
 import { toast } from '../ui/hud.js';
+import { hitsFor, speedUp } from './scaling.js';
 
 /* ---------- the director: spends a threat budget that rises and falls like breathing ---------- */
 function spawnBit() {
@@ -13,12 +14,12 @@ function spawnBit() {
   S.bits.push({ x, y, r: 10, val: 1, life: 10, age: 0 });
 }
 const toward = (ang, x, y) => Math.atan2(y - Math.sin(ang) * A, x - Math.cos(ang) * A);
-const speedOf = (sp, d) => Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
+const speedOf = (sp, d) => speedUp(S.form) * Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
 const arrived = () => S.world.species.filter(sp => S.t >= sp.since[0] || S.form >= sp.since[1]);
 function foe(sp, ang, dir, speed, warn) {          // enters from the rim at angle ang, heading dir, after a warning
   if (!sp.seen) { sp.seen = true; if (sp.index) toast(`New corners: ${sp.name}.`); }
   S.foes.push({
-    sp, size: sp.size, ang, dir, speed, state: 'warn', t: warn, age: 0, phase: 0, bounces: sp.bounces, free: false,
+    sp, size: sp.size, ang, dir, speed, state: 'warn', t: warn, age: 0, hp: hitsFor(S.form), safe: 0, phase: 0, bounces: sp.bounces, free: false,
     x: Math.cos(ang) * (A + sp.size), y: Math.sin(ang) * (A + sp.size), vx: Math.cos(dir) * speed, vy: Math.sin(dir) * speed,
     rot: sp.spin ? S.rng() * TAU : dir + Math.PI / 2,
   });

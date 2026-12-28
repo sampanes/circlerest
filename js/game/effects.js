@@ -9,7 +9,9 @@ function aim(x, y) {
   S.p.tx = x; S.p.ty = y;
 }
 function puff(x, y, r0, r1, dur, tint) { if (S.puffs.length < 60) S.puffs.push({ x, y, r0, r1, dur, tint, t: 0 }); }
-function wave(max, dur) { const p = S.p; S.waves.push({ x: p.x, y: p.y, r0: p.r, r: p.r, max, dur, t: 0 }); }
+function wave(max, dur, clears = false) {          // clears: rounds off whatever it reaches, however tough
+  const p = S.p; S.waves.push({ x: p.x, y: p.y, r0: p.r, r: p.r, max, dur, t: 0, clears, met: new Set() });
+}
 function eachMoon(fn) {                            // calls fn(x, y) for every moon; stops early if fn returns true
   const p = S.p, b = S.build;
   for (let i = 0; i < b.moons; i++) { const a = S.orbit + i * TAU / b.moons, d = p.r + b.orbitR; if (fn(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return true; }

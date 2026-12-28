@@ -27,5 +27,14 @@
 .opt kbd{font:700 .85em/1.3 var(--body)}
 .opt:hover,.opt:focus-visible{border-color:var(--circle);background:var(--circle-fill);color:var(--ink)}
 @media (pointer:coarse){.opt kbd{display:none}}
+.pair{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
+.old-best{font-size:clamp(11px,2.2cqw,14px)}
+#run-card{gap:clamp(5px,1.6cqw,12px)}
+#run-name{font-size:clamp(20px,6cqw,40px)}
+#run-sum{font-size:clamp(12px,2.3cqw,16px)}
+.run-list{list-style:none;padding:0 6px;width:100%;max-height:40cqh;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:3px 8px;font-size:clamp(11px,2.2cqw,14px);line-height:1.35;text-align:left;font-variant-numeric:tabular-nums}
+.run-list li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.run-list span:nth-child(n+3){text-align:right}
+.run-list .is-hit{color:var(--pointy)}
 .toast{position:absolute;left:50%;top:10%;translate:-50% 0;margin:0;max-width:58cqw;width:max-content;padding:.45em 1.1em;border-radius:1.4em;background:var(--ink);color:var(--paper);font:700 clamp(12px,2.5cqw,16px)/1.3 var(--body);text-align:center;text-wrap:balance;overflow-wrap:anywhere;opacity:0;transition:opacity .25s}
 .toast.is-on{opacity:.92}

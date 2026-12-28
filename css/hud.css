@@ -1,5 +1,5 @@
-.score{grid-area:score;display:flex;align-items:baseline;gap:10px}
-.score output{font:700 30px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.score{grid-area:score;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.score output{font:700 clamp(24px,7.4vw,30px)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .score span{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tools{grid-area:tools;display:flex;gap:8px;align-self:center;justify-self:end}
 .pill{border:1.5px solid var(--line);border-radius:999px;background:none;padding:7px 14px;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap}

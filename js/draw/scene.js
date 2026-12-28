@@ -46,7 +46,7 @@ function draw(time) {
     const u = Math.min(1, S.rise.t / 0.45), e = u * u * (3 - 2 * u);
     ring(p.x * e, p.y * e, A + (p.r - A) * e, 1, px(5 - 2.5 * e), C.circle);
   }
-  if (S.mode === 'paused' || S.mode === 'over' || S.mode === 'choosing') {
+  if (S.mode === 'paused' || S.mode === 'over' || S.mode === 'choosing' || S.mode === 'review') {
     ctx.globalAlpha = 0.9; ctx.fillStyle = C.disc; ctx.beginPath(); ctx.arc(0, 0, A - px(4), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   }
 }

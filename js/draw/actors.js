@@ -15,6 +15,10 @@ function drawFoe(e) {
   if (k) { const m = sp.spike ? sp.sides * 2 : sp.sides; sc *= 1 + ((8 + 3 * sp.bit) / (e.size * Math.cos(Math.PI / m)) - 1) * k * k; }
   ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot); ctx.scale(sc, sc);
   polyPath(sp.sides, e.size, k, sp.spike); twoTone(k, px(2) / sc);
+  if (!k && e.hp > 1) {                            // inner outlines for the extra hits it can take, as far as they fit
+    ctx.lineWidth = px(1);
+    for (let i = 1; i < Math.min(3, e.hp); i++) { polyPath(sp.sides, e.size * (1 - 0.32 * i), 0, sp.spike); ctx.stroke(); }
+  }
   ctx.restore();
 }
 function drawWarn(e, time) {
@@ -34,7 +38,7 @@ function drawBit(b) {
 }
 function drawPlayer(time) {
   const p = S.p, f = formOf(S.form), b = S.build;
-  if (S.mode === 'dying' || S.mode === 'over') {    // cornered: the circle is squared off
+  if ((S.mode === 'dying' || S.mode === 'over') && !S.won) {    // cornered: the circle is squared off
     const k = clamp(1 - S.dying / 0.45, 0, 1);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
     polyPath(4, p.r * Math.SQRT2, k); twoTone(k, px(2.5));

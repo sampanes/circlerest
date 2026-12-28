@@ -24,6 +24,14 @@ const KITS = [
   { id: 'grace',   w: 0.8, ok: b => b.grace < 3.6, make: R => pct(R, 'Second wind', '#% more safe time after a hit.', 'grace', 25, 40) },
   { id: 'slim',    w: 0.8, ok: b => b.slim > 0.7, make: R => pct(R, 'Slippery', 'Corners must get #% closer to hit you.', 'slim', -8, -14) },
 ];
+const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
+  { id: 'pi',     make: form => ({ ...perk('Slice of pi', `${314 * Math.max(1, form - 2)} points, multiplied. Slices grow with you.`), bonus: 314 * Math.max(1, form - 2) }) },
+  { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next hit for you.'), shield: 1 }) },
+  { id: 'blast',  make: () => ({ ...perk('Blast', 'Rounds off every corner in the arena, right now.'), blast: true }) },
+];
+const CODES = [...KITS, ...ENDLESS];               // run links store a power as its place here, so only ever add to the end of either list
+const codeOf = id => CODES.findIndex(k => k.id === id);
+const nameOfCode = c => CODES[c]?.make(() => 0).name;
 function offer(b, form, R) {
   const open = KITS.filter(k => k.ok(b));
   const out = form <= 3 ? shuffle(R, open.filter(k => k.core)).slice(0, 2) : [];   // early on, at least two of the three basics
@@ -33,7 +41,7 @@ function offer(b, form, R) {
     out.push(weighted(R, pool, k => k.w));
   }
   const perks = shuffle(R, out).map(k => ({ id: k.id, ...k.make(R) }));
-  while (perks.length < 3) perks.push({ id: 'pi', name: 'Slice of pi', text: '314 points and nothing more.', mods: [], bonus: 314 });
+  for (const k of shuffle(R, [...ENDLESS])) if (perks.length < 3) perks.push({ id: k.id, ...k.make(form) });
   return perks;
 }
 function buildOf(powers) {
@@ -42,4 +50,4 @@ function buildOf(powers) {
   return b;
 }
 
-export { BASE, offer, buildOf };
+export { BASE, codeOf, nameOfCode, offer, buildOf };
