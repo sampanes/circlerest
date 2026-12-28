@@ -5,7 +5,6 @@ A small arcade game. No dependencies, no build step.
 **Just want to play? https://sampanes.github.io/circlerest/** Nothing to install.
 
 You win by reaching 3,141,592. Landing on it exactly is a perfect pi; otherwise, the nearer the better.
-From 3,141,000 only roundness scores (1, 10 or 50 by size), and you can pause to stop short.
 
 Every arena grows from one seed. **Share this run** gives you a link with the arena and the whole run,
 level by level (`?arena=SEED&run=...`). A checksum catches damaged or casually edited links. It cannot
@@ -22,7 +21,7 @@ It needs the server because browsers refuse to load ES modules from `file://`.
 ## Balance
 
 `node tools/sim.mjs` plays the real rules with bots, dodging and standing still, and prints who wins.
-The numbers to tune are in `js/game/scaling.js`.
+The numbers to tune are in `js/game/scaling.js`. `node tools/builds.mjs` compares build strategies and skill levels.
 
 ## Layout
 

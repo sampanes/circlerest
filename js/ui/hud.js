@@ -3,7 +3,6 @@ import { fmt } from '../lib/math.js';
 import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
-import { TARGET } from '../game/pi.js';
 import { game, el } from './dom.js';
 
 const shown = { score: -1, best: -1, cd: -1 };
@@ -45,7 +44,6 @@ function setMode(m) {
   game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
   game.classList.toggle('in-run', m !== 'title' && m !== 'over');
   el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing'; el.review.hidden = m !== 'review';
-  el.stop.hidden = !S.stretch; el.stop.textContent = `Stop here, ${TARGET - Math.round(S.score)} short of pi`;
   el.pause.disabled = !(m === 'playing' || m === 'paused');
   el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
   showForm();

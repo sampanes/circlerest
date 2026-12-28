@@ -6,12 +6,12 @@ import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
 import { swarm } from './scaling.js';
-import { earn, inStretch } from './pi.js';
+import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
 
 function collect(b) {
-  earn(10 * b.val * (S.form + 1), b.val); if (!inStretch()) S.meter += b.val * S.build.worth;
+  earn(10 * b.val * (S.form + 1)); S.meter += b.val * S.build.worth;
   puff(b.x, b.y, b.r, b.r + 18, 0.25, 'circle'); sfx.bit();
   if (S.pending <= 0 && S.meter >= formOf(S.form).need) levelUp();
 }

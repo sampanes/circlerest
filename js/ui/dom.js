@@ -5,7 +5,7 @@ const well = document.querySelector('.cards .well');
 const el = {
   score: $('score'), best: $('best'), pause: $('pause'), sound: $('sound'), ladder: [...$('ladder').children], toast: $('toast'),
   title: $('title-card'), over: $('over-card'), paused: $('pause-card'), draft: $('draft-card'), wordmark: $('wordmark'), emblem: $('emblem'),
-  play: $('play'), again: $('again'), replay: $('replay'), share: $('share'), levels: $('levels'), verdict: $('verdict'), stop: $('stop'), oldBest: $('old-best'),
+  play: $('play'), again: $('again'), replay: $('replay'), share: $('share'), levels: $('levels'), verdict: $('verdict'), oldBest: $('old-best'),
   review: $('run-card'), runName: $('run-name'), runSum: $('run-sum'), runList: $('run-list'), runPlay: $('run-play'), runBack: $('run-back'), resume: $('resume'), epitaph: $('epitaph'),
   final: $('final'), finalBest: $('final-best'), finalTime: $('final-time'), ripple: $('ripple'), rippleKey: $('ripple-key'),
   sheet: $('sheet'), draftForm: $('draft-form'), draftSay: $('draft-say'), opts: [...$('opts').children],

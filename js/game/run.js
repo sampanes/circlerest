@@ -12,7 +12,7 @@ import { forgetLink } from '../ui/share.js';
 import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
-import { earn, offBy, TARGET } from './pi.js';
+import { earn, offBy } from './pi.js';
 import { note, takeReceipt, PICKED } from './receipt.js';
 import { aim, puff, wave } from './effects.js';
 import { spawnBit } from './director.js';
@@ -23,7 +23,7 @@ function resetRun(seed) {
   S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = mulberry32(seed ^ 0x85EBCA6B);
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
-    shields: 0, stretch: false, won: false, log: [], last: null });
+    shields: 0, won: false, log: [], last: null });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -52,7 +52,7 @@ function die() {
   for (let i = 0; i < 5; i++) puff(p.x, p.y, p.r * 0.6, p.r + 40 + i * 30, 0.45 + i * 0.07, 'pointy');
   sfx.hit(); sfx.over();
 }
-function win() {                                   // reached pi, or chose to stop just short of it
+function win() {                                   // crossed pi
   const p = S.p;
   S.won = true; S.dying = 0; input.keys.clear(); setMode('dying');
   for (let i = 0; i < 6; i++) puff(p.x, p.y, p.r, 160 + i * 150, 0.5 + i * 0.1, 'circle');
@@ -66,7 +66,7 @@ function finish() {
   remember();
   el.verdict.textContent = !S.won ? 'cornered' : off ? 'you win' : 'perfect pi'; el.verdict.classList.toggle('is-lost', !S.won);
   el.epitaph.textContent =
-    S.won ? (!off ? '3.141592. Nothing is rounder.' : score < TARGET ? `You stopped ${fmt(off)} short of pi.` : `You rolled ${fmt(off)} past pi.`) :
+    S.won ? (!off ? '3.141592. Nothing is rounder.' : `You rolled ${fmt(off)} past pi.`) :
     top > 3 ? `You reached ${formLabel(top)}, ${top - 3} past circlerest.` :
     top === 3 ? `You were the circlerest circle for ${S.hold.toFixed(1)} seconds.` :
     top === 2 ? 'You got as far as circlerer. One form short of circlerest.' :

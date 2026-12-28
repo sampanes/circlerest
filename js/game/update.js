@@ -2,12 +2,10 @@
 import { clamp } from '../lib/math.js';
 import { A, ROUND_T, FOLLOW, VMAX, KEY_SPEED } from '../config.js';
 import { formOf } from '../world/forms.js';
-import { BASE } from '../world/powers.js';
 import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
 import { openDraft, win } from './run.js';
-import { TARGET, inStretch } from './pi.js';
-import { toast } from '../ui/hud.js';
+import { TARGET } from './pi.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
 import { collect, castRipple, roundOff, dropBit, hurt, struck } from './rules.js';
@@ -47,7 +45,7 @@ function update(dt) {
   }
 
   // roundness
-  const reach = p.r + (inStretch() ? BASE.reach : b.reach);     // Pull lets go in the last stretch, so you can choose
+  const reach = p.r + b.reach;
   for (let i = S.bits.length - 1; i >= 0; i--) {
     const bit = S.bits[i]; bit.life -= dt; bit.age += dt;
     const dx = p.x - bit.x, dy = p.y - bit.y, dist = Math.hypot(dx, dy) || 1;
@@ -100,7 +98,6 @@ function update(dt) {
     const a = pack[i], c = pack[j], dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = (a.size + c.size) * 0.95;
     if (dd < min) { const push = (min - dd) / 2; a.x -= dx / dd * push; a.y -= dy / dd * push; c.x += dx / dd * push; c.y += dy / dd * push; }
   }
-  if (inStretch() && !S.stretch) { S.stretch = true; toast('Only roundness counts now: 1, 10 or 50. Land on 3,141,592, or pause to stop short.', 5000); }
   if (S.score >= TARGET) { win(); return; }
   direct(dt);
 }

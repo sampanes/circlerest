@@ -5,7 +5,6 @@ import { formOf } from '../world/forms.js';
 import { S } from '../state.js';
 import { ctx } from '../ui/dom.js';
 import { C, px } from '../ui/view.js';
-import { inStretch, WORTH } from '../game/pi.js';
 import { eachMoon } from '../game/effects.js';
 import { polyPath, twoTone, ring } from './shapes.js';
 
@@ -36,7 +35,6 @@ function drawBit(b) {
   ctx.fillStyle = C.circleFill; ctx.strokeStyle = C.circle; ctx.lineWidth = px(2);
   ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, TAU); ctx.fill(); ctx.stroke();
   ctx.fillStyle = C.circle; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.3, 0, TAU); ctx.fill();
-  if (inStretch()) { ctx.fillStyle = C.ink; ctx.font = `700 ${px(12)}px Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(WORTH[b.val], b.x, b.y - r - px(4)); }
   ctx.globalAlpha = 1;
 }
 function drawPlayer(time) {

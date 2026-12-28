@@ -8,7 +8,7 @@ import { showSound, setMode } from './ui/hud.js';
 import { shareRun } from './ui/share.js';
 import { showRun } from './ui/review.js';
 import { master, audioOn, tone } from './audio/synth.js';
-import { overAt, begin, pause, resume, choose, win } from './game/run.js';
+import { overAt, begin, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
 import { castRipple } from './game/rules.js';
 
@@ -67,7 +67,6 @@ el.share.addEventListener('click', shareRun);
 el.levels.addEventListener('click', () => showRun(S.last, true));
 el.runPlay.addEventListener('click', () => begin(true));
 el.runBack.addEventListener('click', () => setMode('over'));
-el.stop.addEventListener('click', () => { if (S.mode === 'paused' && S.stretch) win(); });
 el.resume.addEventListener('click', resume);
 el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
 el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });
