@@ -13,8 +13,7 @@ import { V, readColors, measure } from './ui/view.js';
 import { toast, showSound, showWorld, showHud, setMode } from './ui/hud.js';
 import { intro } from './ui/title.js';
 import { musicTick } from './audio/sequencer.js';
-import { rebuild, resetRun, begin, finish, choose } from './game/run.js';
-import { fade } from './game/effects.js';
+import { rebuild, resetRun, begin, wrapUp, choose } from './game/run.js';
 import { update } from './game/update.js';
 import { draw } from './draw/scene.js';
 import './input.js';
@@ -23,7 +22,7 @@ let last = 0;
 function frame(now) {
   const dt = last ? Math.min(0.034, Math.max(0, (now - last) / 1000)) : 0; last = now;
   if (S.mode === 'playing') update(dt);
-  else if (S.mode === 'dying') { S.dying += dt; fade(dt); if (S.dying >= 1) finish(); }
+  else if (S.mode === 'dying') wrapUp(dt);
   showHud(); draw(now / 1000);
   requestAnimationFrame(frame);
 }
@@ -32,7 +31,7 @@ function start(data) {
   const saved = recall(), num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : lo, lo, hi);
   S.best = Math.max(num(saved.best, 0, 1e9), num(data.best, 0, 1e9));
   S.win = saved.win;
-  if (saved.oldBest) { el.oldBest.textContent = `Your best before there was a finish line: ${fmt(saved.oldBest)}.`; el.oldBest.hidden = false; }
+  if (saved.oldBest) { el.oldBest.textContent = `Your best under the old scoring: ${fmt(saved.oldBest)}.`; el.oldBest.hidden = false; }
   S.sound = typeof data.sound === 'boolean' ? data.sound : saved.sound !== false;
   readColors(); measure(); showSound();
   const run = data.run;

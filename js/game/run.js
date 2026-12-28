@@ -12,18 +12,18 @@ import { forgetLink } from '../ui/share.js';
 import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
-import { earn, offBy } from './pi.js';
-import { note, takeReceipt, PICKED } from './receipt.js';
-import { aim, puff, wave } from './effects.js';
+import { earn, landing, past, missOf, pct, HIT, ROLL, PERFECT } from './pi.js';
+import { note, takeReceipt, costly, PICKED } from './receipt.js';
+import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
 let overAt = 0, draftAt = 0;
-function rebuild() { S.build = buildOf(S.powers); }
+function rebuild() { S.build = buildOf(S.powers); S.peak = Math.max(S.peak, S.build.power); }     // scoring follows the peak, so a hit never slows you into a closer landing
 function resetRun(seed) {
   S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = mulberry32(seed ^ 0x85EBCA6B);
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
-    shields: 0, won: false, log: [], last: null });
+    shields: 0, won: false, peak: 0, pace: 0, topPace: 0, roll: null, log: [], last: null });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -54,25 +54,34 @@ function die() {
 }
 function win() {                                   // crossed pi
   const p = S.p;
-  S.won = true; S.dying = 0; input.keys.clear(); setMode('dying');
+  S.won = true; S.dying = 0; S.roll = { from: S.score, to: landing(), ring: 0 }; input.keys.clear(); setMode('dying');
   for (let i = 0; i < 6; i++) puff(p.x, p.y, p.r, 160 + i * 150, 0.5 + i * 0.1, 'circle');
-  sfx.up();
+  sfx.up(); toast('Pi! Now you roll to a stop.', 3000);
+}
+function wrapUp(dt) {                              // the moment after a run ends; a winner keeps rolling through it
+  const p = S.p, w = S.roll;
+  S.dying += dt; fade(dt);
+  if (w) {
+    S.score = Math.round(w.from + (w.to - w.from) * Math.min(1, S.dying / ROLL));
+    if ((w.ring += dt) >= 0.314 && S.dying < ROLL) { w.ring = 0; puff(p.x, p.y, p.r, 420, 0.7, 'circle'); sfx.bit(); }
+  }
+  if (S.dying >= (w ? ROLL : 1)) finish();
 }
 function finish() {
-  const top = S.topForm, score = Math.round(S.score), off = offBy(score), mine = S.won ? { off, t: Math.floor(S.t), score } : null;
+  const top = S.topForm, score = Math.round(S.score), hits = costly(S.log), miss = missOf(score, hits), mine = S.won ? { hits, miss, t: Math.floor(S.t), score } : null;
   const beat = S.won ? closer(S.win, mine) === mine : !S.win && score > S.best;
   S.last = takeReceipt();
   S.best = Math.max(S.best, score); S.win = closer(S.win, mine);
   remember();
-  el.verdict.textContent = !S.won ? 'cornered' : off ? 'you win' : 'perfect pi'; el.verdict.classList.toggle('is-lost', !S.won);
+  el.verdict.textContent = !S.won ? 'cornered' : miss < PERFECT ? 'perfect pi' : 'you win'; el.verdict.classList.toggle('is-lost', !S.won);
   el.epitaph.textContent =
-    S.won ? (!off ? '3.141592. Nothing is rounder.' : `You rolled ${fmt(off)} past pi.`) :
+    S.won ? `You overshot pi by ${pct(past(score))}.${hits ? ` ${hits} ${hits === 1 ? 'hit adds' : 'hits add'} ${pct(HIT * hits)}, so you missed by ${pct(miss)}.` : ' Not a scratch on you.'}` :
     top > 3 ? `You reached ${formLabel(top)}, ${top - 3} past circlerest.` :
     top === 3 ? `You were the circlerest circle for ${S.hold.toFixed(1)} seconds.` :
     top === 2 ? 'You got as far as circlerer. One form short of circlerest.' :
     top === 1 ? 'You got as far as circler. Circlerest is two forms away.' :
     'You stayed a plain circle. Collect roundness to grow rings.';
-  el.final.textContent = fmt(score); el.finalBest.textContent = fmt(S.win ? S.win.score : S.best) + (beat ? ' new' : '');
+  el.final.textContent = fmt(score); el.finalBest.textContent = (S.win ? pct(S.win.miss) : fmt(S.best)) + (beat ? ' new' : '');
   el.finalTime.textContent = clock(S.t);
   overAt = performance.now(); setMode('over');
   setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
@@ -81,7 +90,7 @@ function openDraft() {
   const name = formLabel(S.form);
   S.offers = offer(S.build, S.form, S.perkRng);
   el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
-  el.draftSay.textContent = S.form === 3 ? 'You are the circlerest circle. Choose a circler power.' : 'Choose a circler power.';
+  el.draftSay.textContent = S.form === 3 ? 'You are the circlerest circle. Choose a circler power.' : 'Strong powers overshoot pi more.';
   el.opts.forEach((btn, i) => { btn.querySelector('b').textContent = S.offers[i].name + '.'; btn.querySelector('span span').textContent = S.offers[i].text; });
   el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
   setMode('choosing');
@@ -98,4 +107,4 @@ function choose(i) {
   toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 
-export { overAt, rebuild, resetRun, begin, pause, resume, die, win, finish, openDraft, choose };
+export { overAt, rebuild, resetRun, begin, pause, resume, die, win, wrapUp, openDraft, choose };

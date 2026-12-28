@@ -2,16 +2,16 @@
 import { fmt, clock } from '../lib/math.js';
 import { formLabel, formTag } from '../world/forms.js';
 import { nameOfCode } from '../world/powers.js';
-import { levels, topForm, hitsTaken, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
-import { offBy, TARGET } from '../game/pi.js';
+import { levels, topForm, hitsTaken, costly, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
+import { past, missOf, pct } from '../game/pi.js';
 import { S } from '../state.js';
 import { el } from './dom.js';
 import { setMode } from './hud.js';
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function verdict(rec) {                            // how a run ended, in a few words
-  const off = offBy(rec.score);
-  return !rec.won ? `cornered as ${formLabel(levels(rec).at(-1)?.form ?? 0)}` : !off ? 'a perfect pi' : `${fmt(off)} ${rec.score < TARGET ? 'short of' : 'past'} pi`;
+  const hits = costly(rec.log);
+  return !rec.won ? `cornered as ${formLabel(levels(rec).at(-1)?.form ?? 0)}` : rec.old ? `${pct(past(rec.score))} past pi under the old scoring` : `missed pi by ${pct(missOf(rec.score, hits))}`;
 }
 const summary = rec => `${fmt(rec.score)}, ${verdict(rec)}. ${clock(rec.t)}, ${count(topForm(rec), 'level')}, ${count(hitsTaken(rec), 'hit')}.`;
 function row(cells, hit) {

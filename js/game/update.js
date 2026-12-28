@@ -5,7 +5,7 @@ import { formOf } from '../world/forms.js';
 import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
 import { openDraft, win } from './run.js';
-import { TARGET } from './pi.js';
+import { TARGET, settle } from './pi.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
 import { collect, castRipple, roundOff, dropBit, hurt, struck } from './rules.js';
@@ -17,7 +17,7 @@ function update(dt) {
   p.r += (f.r - p.r) * Math.min(1, dt * 10);
   S.orbit += dt * b.orbitV;
   S.shown += (Math.min(1, S.meter / f.need) - S.shown) * Math.min(1, dt * 12);
-  fade(dt);
+  fade(dt); settle(dt);
   if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); return; }
 
   // roll

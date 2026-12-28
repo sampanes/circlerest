@@ -3,6 +3,7 @@ import { fmt } from '../lib/math.js';
 import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
+import { pct } from '../game/pi.js';
 import { game, el } from './dom.js';
 
 const shown = { score: -1, best: -1, cd: -1 };
@@ -33,9 +34,9 @@ function showWorld() {
   el.replay.textContent = `Replay arena ${w.name}`;
 }
 function showHud() {
-  const sc = Math.round(S.score), best = S.win ? S.win.score : Math.max(S.best, sc), b = S.build;
+  const sc = Math.round(S.score), best = S.win ? pct(S.win.miss) : fmt(Math.max(S.best, sc)), b = S.build;
   if (sc !== shown.score) { shown.score = sc; el.score.textContent = fmt(sc); }
-  if (best !== shown.best) { shown.best = best; el.best.textContent = fmt(best); }
+  if (best !== shown.best) { shown.best = best; el.best.textContent = best; }
   const q = b.ripple ? Math.round((1 - S.p.cd / b.rippleCd) * 36) / 36 : 0;
   if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
 }

@@ -1,28 +1,29 @@
 import { shuffle, weighted } from '../lib/random.js';
 
-/* powers: every form carries one power, rolled from these kits and offered three at a time */
-const BASE = { moons: 0, moonR: 12, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1 };
+/* powers: every form carries one power, rolled from these kits and offered three at a time.
+   w is how often a kit turns up; power is how strong it is, and a stronger build scores faster */
+const BASE = { moons: 0, moonR: 17, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1, power: 0 };
 const perk = (name, text, ...mods) => ({ name, text, mods });
 const pct = (R, name, text, stat, lo, hi) => { const v = Math.round(lo + R() * (hi - lo)); return { name, text: text.replace('#', Math.abs(v)), mods: [[stat, 'mul', 1 + v / 100]] }; };
 const KITS = [
-  { id: 'moon',    w: 4, core: true, ok: b => !b.moons, make: () => perk('Moon', 'A moon circles you and rounds off corners.', ['moons', 'add', 1]) },
-  { id: 'ripple',  w: 4, core: true, ok: b => !b.ripple, make: () => perk('Ripple', 'Space, a click or a tap sends out a ring.', ['ripple', 'set', 1]) },
-  { id: 'pull',    w: 4, core: true, ok: b => b.reach < 200, make: () => perk('Pull', 'Roundness flies to you from far off.', ['reach', 'set', 240]) },
-  { id: 'moon2',   w: 2,   ok: b => b.moons > 0 && b.moons < 6, make: () => perk('Another moon', 'One more moon on your orbit.', ['moons', 'add', 1]) },
-  { id: 'orbit',   w: 1,   ok: b => b.moons > 0 && b.orbitR < 100, make: R => pct(R, 'Wider orbit', 'Moons circle #% further out.', 'orbitR', 20, 40) },
-  { id: 'spin',    w: 1,   ok: b => b.moons > 0 && b.orbitV < 7, make: R => pct(R, 'Faster moons', 'Moons circle #% faster.', 'orbitV', 20, 40) },
-  { id: 'big',     w: 1,   ok: b => b.moons > 0 && b.moonR < 24, make: R => pct(R, 'Bigger moons', 'Moons are #% bigger.', 'moonR', 25, 45) },
-  { id: 'counter', w: 1.5, ok: b => b.moons > 1 && b.counter < 4, make: () => perk('Counter-orbit', 'Two outer moons, turning the other way.', ['counter', 'add', 2]) },
-  { id: 'quick',   w: 1.5, ok: b => b.ripple && b.rippleCd > 1.6, make: R => pct(R, 'Quicker ripple', 'Ripple recharges #% sooner.', 'rippleCd', -18, -32) },
-  { id: 'wide',    w: 1.5, ok: b => b.ripple && b.rippleR < 620, make: R => pct(R, 'Wider ripple', 'Ripples reach #% further.', 'rippleR', 18, 35) },
-  { id: 'echo',    w: 1,   ok: b => b.ripple && b.echo < 2, make: () => perk('Echo', 'Every ripple is followed by another.', ['echo', 'add', 1]) },
-  { id: 'reflex',  w: 1,   ok: b => b.ripple && !b.reflex, make: () => perk('Reflex', 'Ripples by itself when a corner gets close.', ['reflex', 'set', 1]) },
-  { id: 'reach',   w: 1.5, ok: b => b.reach >= 200 && b.reach < 480, make: R => pct(R, 'Longer pull', 'Pull reaches #% further.', 'reach', 25, 45) },
-  { id: 'worth',   w: 1,   ok: b => b.worth < 2.5, make: R => pct(R, 'Richer roundness', 'The rim fills #% faster.', 'worth', 20, 35) },
-  { id: 'halo',    w: 1,   ok: b => !b.halo, make: R => { const s = 7 + Math.floor(R() * 4); return perk('Halo', `A ripple goes out by itself every ${s} seconds.`, ['halo', 'set', s]); } },
-  { id: 'halo2',   w: 1,   ok: b => b.halo > 4, make: R => pct(R, 'Brighter halo', 'Halo ripples come #% sooner.', 'halo', -18, -30) },
-  { id: 'grace',   w: 0.8, ok: b => b.grace < 3.6, make: R => pct(R, 'Second wind', '#% more safe time after a hit.', 'grace', 25, 40) },
-  { id: 'slim',    w: 0.8, ok: b => b.slim > 0.7, make: R => pct(R, 'Slippery', 'Corners must get #% closer to hit you.', 'slim', -8, -14) },
+  { id: 'moon',    w: 4, power: 1.5, core: true, ok: b => !b.moons, make: () => perk('Moon', 'A moon circles you and rounds off corners.', ['moons', 'add', 1]) },
+  { id: 'ripple',  w: 4, power: 2, core: true, ok: b => !b.ripple, make: () => perk('Ripple', 'Space, a click or a tap sends out a ring.', ['ripple', 'set', 1]) },
+  { id: 'pull',    w: 4, power: 2, core: true, ok: b => b.reach < 200, make: () => perk('Pull', 'Roundness flies to you from far off.', ['reach', 'set', 240]) },
+  { id: 'moon2',   w: 2, power: 1.5,   ok: b => b.moons > 0 && b.moons < 6, make: () => perk('Another moon', 'One more moon on your orbit.', ['moons', 'add', 1]) },
+  { id: 'orbit',   w: 1, power: 0.5,   ok: b => b.moons > 0 && b.orbitR < 100, make: R => pct(R, 'Wider orbit', 'Moons circle #% further out.', 'orbitR', 20, 40) },
+  { id: 'spin',    w: 1, power: 0.5,   ok: b => b.moons > 0 && b.orbitV < 7, make: R => pct(R, 'Faster moons', 'Moons circle #% faster.', 'orbitV', 20, 40) },
+  { id: 'big',     w: 1, power: 0.5,   ok: b => b.moons > 0 && b.moonR < 32, make: R => pct(R, 'Bigger moons', 'Moons are #% bigger.', 'moonR', 25, 45) },
+  { id: 'counter', w: 1.5, power: 2, ok: b => b.moons > 1 && b.counter < 4, make: () => perk('Counter-orbit', 'Two outer moons, turning the other way.', ['counter', 'add', 2]) },
+  { id: 'quick',   w: 1.5, power: 1.5, ok: b => b.ripple && b.rippleCd > 1.6, make: R => pct(R, 'Quicker ripple', 'Ripple recharges #% sooner.', 'rippleCd', -18, -32) },
+  { id: 'wide',    w: 1.5, power: 1.5, ok: b => b.ripple && b.rippleR < 620, make: R => pct(R, 'Wider ripple', 'Ripples reach #% further.', 'rippleR', 18, 35) },
+  { id: 'echo',    w: 1, power: 2,   ok: b => b.ripple && b.echo < 2, make: () => perk('Echo', 'Every ripple is followed by another.', ['echo', 'add', 1]) },
+  { id: 'reflex',  w: 1, power: 1.5,   ok: b => b.ripple && !b.reflex, make: () => perk('Reflex', 'Ripples by itself when a corner gets close.', ['reflex', 'set', 1]) },
+  { id: 'reach',   w: 1.5, power: 1, ok: b => b.reach >= 200 && b.reach < 480, make: R => pct(R, 'Longer pull', 'Pull reaches #% further.', 'reach', 25, 45) },
+  { id: 'worth',   w: 1, power: 2,   ok: b => b.worth < 2.5, make: R => pct(R, 'Richer roundness', 'The rim fills #% faster.', 'worth', 20, 35) },
+  { id: 'halo',    w: 1, power: 1,   ok: b => !b.halo, make: R => { const s = 7 + Math.floor(R() * 4); return perk('Halo', `A ripple goes out by itself every ${s} seconds.`, ['halo', 'set', s]); } },
+  { id: 'halo2',   w: 1, power: 0.5,   ok: b => b.halo > 4, make: R => pct(R, 'Brighter halo', 'Halo ripples come #% sooner.', 'halo', -18, -30) },
+  { id: 'grace',   w: 0.8, power: 0, ok: b => b.grace < 3.6, make: R => pct(R, 'Second wind', '#% more safe time after a hit.', 'grace', 25, 40) },
+  { id: 'slim',    w: 0.8, power: 0, ok: b => b.slim > 0.7, make: R => pct(R, 'Slippery', 'Corners must get #% closer to hit you.', 'slim', -8, -14) },
 ];
 const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
   { id: 'pi',     make: form => ({ ...perk('Slice of pi', `${314 * Math.max(1, form - 2)} points, multiplied. Slices grow with you.`), bonus: 314 * Math.max(1, form - 2) }) },
@@ -31,6 +32,7 @@ const ENDLESS = [                                  // fills the gaps once the ki
 ];
 const CODES = [...KITS, ...ENDLESS];               // run links store a power as its place here, so only ever add to the end of either list
 const codeOf = id => CODES.findIndex(k => k.id === id);
+const strengthOf = id => CODES[codeOf(id)]?.power ?? 0;
 const nameOfCode = c => CODES[c]?.make(() => 0).name;
 function offer(b, form, R) {
   const open = KITS.filter(k => k.ok(b));
@@ -46,8 +48,9 @@ function offer(b, form, R) {
 }
 function buildOf(powers) {
   const b = { ...BASE };
+  for (const pw of powers) b.power += strengthOf(pw.id);
   for (const pw of powers) for (const [stat, op, v] of pw.mods) b[stat] = op === 'add' ? b[stat] + v : op === 'mul' ? b[stat] * v : v;
   return b;
 }
 
-export { BASE, codeOf, nameOfCode, offer, buildOf };
+export { BASE, codeOf, strengthOf, nameOfCode, offer, buildOf };
