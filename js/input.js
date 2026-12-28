@@ -29,7 +29,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const d = KEYS[e.code]; if (d) input.keys.delete(d); });
 addEventListener('blur', () => { input.keys.clear(); pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); remember(); } });
+addEventListener('pagehide', remember);          // closing or refreshing mid-run still keeps the score
 
 game.addEventListener('pointerdown', e => {
   if (e.target.closest('button') || S.mode !== 'playing') return;
