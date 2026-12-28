@@ -1,0 +1,54 @@
+// Plays the finish, sharing, run links and late game at phone, small and PC sizes. Screenshots go to the temp folder it prints.
+// Needs Chrome or Edge, and the server running: node tools/serve.mjs
+import {spawn} from 'child_process';import fs from 'fs';
+import os from 'os';import path from 'path';
+const OUT=fs.mkdtempSync(path.join(os.tmpdir(),'circlerest-test-')).replace(/\\/g,'/')+'/';console.log('output in',OUT);
+const D=OUT,base='http://127.0.0.1:8137/';
+const exe=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const zz=ms=>new Promise(r=>setTimeout(r,ms));let fail=0;const ok=(n,v,x='')=>{console.log(v?'PASS':'FAIL',n,x);if(!v)fail=1};
+async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+D+'prof-sh'+port+Date.now(),'about:blank']);try{
+ let t;for(let i=0;i<50&&!t;i++){await zz(200);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page')}catch{}}
+ const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const q={},errs=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)q[m.id](m);else if(m.method=='Runtime.exceptionThrown')errs.push(JSON.stringify(m.params).slice(0,300))};
+ const s=(method,params={})=>new Promise(r=>{q[++id]=r;ws.send(JSON.stringify({id,method,params}))});await s('Page.enable');await s('Runtime.enable');
+ await s('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});if(mobile)await s('Emulation.setTouchEmulationEnabled',{enabled:true});
+ await s('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.host&&!localStorage["circlerest.v1"])localStorage["circlerest.v1"]=JSON.stringify({best:2718281,sound:false});window.__c=[];window.__s=[];window.__mode='ok';Object.defineProperty(navigator,'clipboard',{value:{writeText:async x=>{if(__mode=='noclip')throw Error('x');__c.push(x)}}});navigator.share=async x=>{if(__mode=='abort'){const e=Error('a');e.name='AbortError';throw e}if(__mode=='noshare')throw Error('n');__s.push(x)}`});
+ const ev=async x=>{const r=await s('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true});return r.result.exceptionDetails?'ERR '+r.result.exceptionDetails.exception?.description:r.result.result.value};
+ const go=async u=>{await s('Page.navigate',{url:'about:blank'});await s('Page.navigate',{url:base+u});await zz(1800)};
+ const share=async()=>{await ev(`document.getElementById('share').click()`);await zz(150)};
+ const shot=async n=>fs.writeFileSync(D+n,Buffer.from((await s('Page.captureScreenshot')).result.data,'base64'));
+
+ const txt=id=>ev(`document.getElementById('${id}').textContent`),click=id=>ev(`document.getElementById('${id}').click()`),mode=()=>ev('circlerest.S.mode');
+ const LOG=`(()=>{const L=[];let t=0,sc=0;for(let i=0;i<34;i++){t+=17+i;sc+=9000+i*3100;L.push({what:i%9==7?0:i%11==10?1:3+i%21,t,score:sc})}return L})()`;
+ const fin=async(score,extra='')=>{await ev(`Object.assign(circlerest.S,{t:1202.5,score:${score},topForm:24,form:20,log:${LOG}});circlerest.S.p.inv=9;${extra}`)};
+ const inside=id=>ev(`(()=>{const b=document.getElementById('${id}').getBoundingClientRect(),c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2,cx=c.x+R,cy=c.y+R;return [[b.left,b.top],[b.right,b.top],[b.left,b.bottom],[b.right,b.bottom]].every(p=>Math.hypot(p[0]-cx,p[1]-cy)<=R+2)})()`);
+ await go('');
+ ok(tag+' old best kept apart',(await txt('old-best')).includes('2,718,281')&&await txt("best")=="0"&&await txt("sound")=="Sound off");await shot(tag+'-title.png');
+ await click('play');await fin(3141592,'circlerest.S.log=[];circlerest.S.topPace=0;circlerest.S.foes.length=circlerest.S.bits.length=0');await zz(1500);ok(tag+' still rolling',await mode()=='dying');await zz(2900);
+ ok(tag+' clean landing is perfect',await mode()=='over'&&await txt('verdict')=='perfect pi'&&await txt('final')=='3,141,592',await txt('final')+' best '+await txt('final-best'));await shot(tag+'-win.png');
+ await click('again');await fin(3141592,'circlerest.S.topPace=25613;circlerest.S.foes.length=circlerest.S.bits.length=0');await zz(4400);ok(tag+' overshoot is a percentage',/^You overshot pi by 2\.5[56]%\. 3 hits add 0\.09%, so you missed by 2\.6[45]%\.$/.test(await txt('epitaph'))&&await txt('verdict')=='you win',await txt('epitaph')+' best '+await txt('final-best'));ok(tag+' hud best is the miss',/^0\.00%$/.test(await txt('best')),await txt('best'));await shot(tag+'-over.png');
+ for(const id of['again','replay','levels','share'])ok(tag+' '+id+' fits the circle',await inside(id));
+ await click('share');await zz(150);const sh=await ev('__s.length?__s[0].url:__c[0]');ok(tag+' shares only the link',/^https?:\/\/\S+\?arena=\d+&run=[\w-]+$/.test(sh)&&await ev('__s.length?Object.keys(__s[0]).join()==="url":true'));console.log(tag,sh.length,sh);
+ const url=sh.match(/\?arena=\S+/)[0];
+ await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==35);const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
+ for(const id of['run-name','run-play','run-back'])ok(tag+' '+id+' fits',await inside(id));
+ ok(tag+' list scrolls',await ev('(()=>{const l=document.getElementById("run-list");l.scrollTop=99;return l.scrollTop>0&&l.scrollWidth<=l.clientWidth})()'));
+ await click('run-back');ok(tag+' back',await mode()=='over');
+ const seed=await ev('circlerest.S.world.seed');
+ await go(url);ok(tag+' link shows same run',await mode()=='review'&&await ev('document.getElementById("run-list").innerText')==list&&await ev('circlerest.S.world.seed')==seed,await txt('run-sum'));ok(tag+' no Back on a sent run',await ev('document.getElementById("run-back").hidden'));
+ await click('run-play');ok(tag+' plays that arena',await mode()=='playing'&&await ev('circlerest.S.world.seed')==seed);
+ const at=url.indexOf('run=')+12,bad=url.slice(0,at)+(url[at]=='A'?'B':'A')+url.slice(at+1);
+ for(const[n,u]of[['edited',bad],['cut short',url.slice(0,-6)],['wrong arena',url.replace(/arena=\d+/,'arena=5')],['junk','?arena=5&run=%3Cb%3E']]){await go(u);ok(tag+' rejects '+n+' link',await mode()=='title'&&(await txt('toast')).includes('damaged'))}
+ await go('?arena=12345&run=AQAEBAqsAgUUhAcAGfAVAw-4Fx7hKYiZ0a8B');ok(tag+' links from before still open',await mode()=='review'&&(await txt('run-sum')).startsWith('12,345'),await txt('run-sum'));
+ await go('');await click('play');await ev("Object.assign(circlerest.S,{meter:999,pending:0.01,form:1})");await zz(500);ok(tag+' draft fits',await mode()=='choosing'&&await inside('draft-say')&&await inside('opts'));await shot(tag+'-draft.png');
+ await go('');await click('play');await fin(3141100);await zz(200);ok(tag+' no final stretch',!(await txt('toast')).includes('roundness counts'));await click('pause');ok(tag+' no stop button',await ev('!document.getElementById("stop")'));await click('resume');
+ await ev(`circlerest.S.score=3141692;circlerest.S.topPace=19000;circlerest.S.foes.length=circlerest.S.bits.length=0`);await zz(4400);ok(tag+' overshoot wins, does not beat perfect',await txt('verdict')=='you win'&&/^0\.00%$/.test(await txt('final-best')),await txt('epitaph')+' '+await txt('final-best'));
+ await click('again');ok(tag+' new run resets',await ev('!circlerest.S.won&&!circlerest.S.log.length&&circlerest.S.score==0'));
+ await fin(500,`circlerest.S.score=500;circlerest.S.build.moons=3;circlerest.S.topForm=20;circlerest.S.next.heavy=0;circlerest.S.p.inv=60`);await zz(2500);await ev('circlerest.S.next.heavy=0');await zz(2500);ok(tag+' heavies arrive, only they are tough',await ev('circlerest.S.foes.some(f=>f.sp.heavy)&&circlerest.S.foes.every(f=>f.sp.heavy||f.hp<=1)'));await shot(tag+'-late.png');ok(tag+' late game runs',['playing','choosing'].includes(await mode()),await mode()+' hp '+await ev('Math.max(0,...circlerest.S.foes.map(f=>f.hp))'));
+ await ev(`Object.assign(circlerest.S,{mode:'playing',form:0,shields:1,log:[]});circlerest.S.p.inv=0;circlerest.S.waves.length=0;circlerest.S.build.moons=0`);
+ await ev(`circlerest.S.mode='dying';circlerest.S.dying=.99`);await zz(400);ok(tag+' losing still says cornered',await txt('verdict')=='cornered');
+ ok(tag+' score clear of buttons',await ev(`(()=>{document.getElementById('best').textContent=document.getElementById('score').textContent='3,141,590';const a=document.querySelector('.score').getBoundingClientRect(),b=document.querySelector('.tools').getBoundingClientRect();return a.right<=b.left||a.bottom<=b.top})()`));
+ await ev(`document.documentElement.dataset.theme='light'`);await fin(500,'circlerest.S.mode="playing"');await zz(200);await shot(tag+'-light.png');
+ ok(tag+' no errors',!errs.length,errs.join());
+}finally{c.kill()}}
+const coarseExpr="JSON.stringify(__s.length?__s[0]:__c[0])";
+await Promise.all([run('phone',9395,412,700,true),run('small',9396,360,560,true),run('pc',9397,1280,800,false)]);process.exit(fail)

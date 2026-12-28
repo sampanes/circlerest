@@ -39,3 +39,5 @@ The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each po
     js/ui/         page elements outside the canvas
     js/audio/      synth, sound effects, music player
     tools/         the local server and the balance simulator
+    tests/         browser checks
+    DESIGN.md      the rules to keep, and where things stand
