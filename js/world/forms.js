@@ -1,3 +1,5 @@
+import { rim } from '../game/scaling.js';
+
 /* names: the forms never run out. circle, circler, circlerer, circlerest, circlerester, circleresterer ... */
 const formNames = ['circle'], forms = [];
 function formName(n) {
@@ -12,7 +14,7 @@ function formName(n) {
 const formTag = n => n < 4 ? formName(n) : `circler^${n}`;        // for tight spots
 const formLabel = n => n < 7 ? formName(n) : `circler^${n}`;      // past there the full name stops fitting anywhere
 function formOf(n) {
-  return forms[n] || (forms[n] = { name: formName(n), rings: Math.min(1 + 2 * n, 9), r: 30 + 8 * Math.min(n, 3), need: Math.min(8 + 6 * n, 32) });
+  return forms[n] || (forms[n] = { name: formName(n), rings: Math.min(1 + 2 * n, 9), r: 30 + 8 * Math.min(n, 3), need: rim(n) });
 }
 
 export { formName, formTag, formLabel, formOf };

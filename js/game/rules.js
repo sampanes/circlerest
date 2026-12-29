@@ -5,7 +5,7 @@ import { S } from '../state.js';
 import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
-import { swarm, ROLL } from './scaling.js';
+import { swarm, ROLL, toll, AEGIS } from './scaling.js';
 import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
@@ -17,7 +17,7 @@ function collect(b) {
 }
 function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
   const p = S.p;
-  S.shields += S.relics.filter(id => id === 'aegis').length;
+  if (S.shields < AEGIS * S.relics.filter(id => id === 'aegis').length) S.shields++;   // an Aegis mends itself, one shield a form
   S.form++; S.topForm = Math.max(S.topForm, S.form); S.meter = 0; S.shown = 0;
   earn(100 * S.form); p.inv = Math.max(p.inv, 1.2); S.rise = { t: 0 }; S.pending = 0.5;
   wave(S.form > 3 ? 420 : 330, 0.5, 3);
@@ -40,20 +40,27 @@ function dropBit(e) {                              // a swarm drops no more in a
   S.bits.push({ x, y, r: 8 + 3 * val, val, life: 8, age: 1 });
 }
 function hurt() {
-  const p = S.p, streak = S.streak >= ROLL ? ` Streak of ${S.streak} over.` : '';
-  S.streak = 0; S.rolling = false;                 // any touch ends a streak; a shield saves the Slices already taken
-  if (S.shields > 0) {
+  const p = S.p;
+  if (S.shields > 0) {                             // a shield takes the whole hit: forms, powers and streak all stay
     S.shields--; note(ABSORBED); p.inv = S.build.grace; S.shake = 0.2; wave(340, 0.35, 3);
-    sfx.hit(); toast('Your shield took that one.' + streak); return;
+    puff(p.x, p.y, p.r + 8, p.r + 46, 0.3, 'circle');
+    sfx.hit(); toast(S.shields ? `A shield took that. ${S.shields} left.` : 'Your last shield took that.'); return;
   }
+  const streak = S.streak >= ROLL ? ` Streak of ${S.streak} over.` : '';
+  S.streak = 0; S.rolling = false;                 // a touch that gets through ends the streak
   if (S.form === 0) { die(); return; }
-  note(S.pending > 0 ? UNCHOSEN : DROPPED);
-  const lost = S.pending > 0 ? null : S.powers.pop();
-  S.pending = 0; S.form--; S.meter = 0; S.shown = 0; rebuild();
+  const cost = Math.min(S.form, toll(S.crowns));   // the further you have come, the more a touch takes
+  let lost = null;
+  for (let i = 0; i < cost; i++) {                 // one line in the record for every form that goes
+    note(S.pending > 0 ? UNCHOSEN : DROPPED);
+    lost = S.pending > 0 ? null : S.powers.pop();
+    S.pending = 0; S.form--;
+  }
+  S.meter = 0; S.shown = 0; rebuild();
   p.inv = S.build.grace; S.shake = 0.35;
   wave(340, 0.35, 3);
   for (let i = 0; i < 3; i++) puff(p.x, p.y, p.r, p.r + 50 + i * 30, 0.35 + i * 0.08, 'pointy');
-  sfx.hit(); toast(`${lost ? `Lost ${lost.name}. ` : ''}Back to ${formLabel(S.form)}.${streak}`); showForm();
+  sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms. ` : lost ? `Lost ${lost.name}. ` : ''}Back to ${formLabel(S.form)}.${streak}`); showForm();
 }
 function struck(e, dt) {                           // has a moon or a ripple finished this corner-haver off?
   const reach = e.size * 0.85 + S.build.moonR;

@@ -1,5 +1,5 @@
 import { shuffle, weighted } from '../lib/random.js';
-import { slice } from '../game/scaling.js';
+import { slice, SHIELD } from '../game/scaling.js';
 
 /* powers: every form carries one power, rolled from these kits and offered three at a time.
    w is how often a kit turns up; power is how strong it is, and a stronger build scores faster */
@@ -32,13 +32,13 @@ const sliceOfPi = (form, streak = 0) => {             // multiplies everything y
 };
 const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
   { id: 'pi',     make: sliceOfPi },
-  { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next hit for you.'), shield: 1 }) },
+  { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next two hits for you.'), shield: SHIELD }) },
   { id: 'blast',  make: () => ({ ...perk('Blast', 'Clear the arena or break one boss side.'), blast: true }) },
 ];
 export const rewards = [
   { id: 'impact', ...perk('Impact', 'Deal an extra hit to tough corners.') },
   { id: 'twin', ...perk('Twin moons', 'Add two outer moons forever.', ['counter', 'add', 2]) },
-  { id: 'aegis', ...perk('Aegis', 'Gain five shields and one per level.') },
+  { id: 'aegis', ...perk('Aegis', 'Five shields now. Each new form brings one back.') },
 ];
 const CODES = [...KITS, ...ENDLESS, ...rewards];               // run links store a power as its place here, so only ever add to the end of either list
 const codeOf = id => CODES.findIndex(k => k.id === id);

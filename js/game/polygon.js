@@ -3,6 +3,7 @@ import { A } from '../config.js';
 import { TAU } from '../lib/math.js';
 import { toast, showForm } from '../ui/hud.js';
 import { puff } from './effects.js';
+import { haste } from './scaling.js';
 
 export const titles = ['Circler Than Pi', 'Twice as Round', 'Mathematically Unreasonable'];
 export const title = n => titles[n - 1] || n + 'π and counting';
@@ -44,7 +45,7 @@ function volley(e, count, spread = TAU) {
   for (let i = 0; i < count; i++) {
     const shard = gold('Shard', e.x, e.y, 17, 3, 1);
     Object.assign(shard.sp, { gold: false, heavy: false, gene: 'dart', bit: 1, pts: 12 });
-    edge(shard, dir + spread * (i / count - 0.5), 205 + Math.min(135, S.crowns * 15));
+    edge(shard, dir + spread * (i / count - 0.5), (205 + Math.min(135, S.crowns * 15)) * haste(S.crowns));
   }
 }
 export function breakSide(e) {
@@ -63,7 +64,7 @@ export function breakSide(e) {
 export function moveGold(e, dt) {
   const boss = e === S.boss, phase = boss ? 8 - e.sp.sides : 0;
   const aim = Math.atan2(S.p.y - e.y, S.p.x - e.x);
-  const speed = (boss ? 72 + phase * 16 : 95) + Math.min(95, S.crowns * 10);
+  const speed = ((boss ? 72 + phase * 16 : 95) + Math.min(95, S.crowns * 10)) * haste(S.crowns);
   e.speed = speed;
   if (e.sp.kind === 'Reflector' || e.sp.kind === 'Guardian') edge(e, aim + 0.45, speed);
   else if (e.wind > 0) {

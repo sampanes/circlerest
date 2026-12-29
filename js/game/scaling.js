@@ -11,12 +11,27 @@ const heavy = form => past(form) && {
   hp: 3 + 2 * past(form),
 };
 
-/* Slices of pi are the throttle. Scoring is held near 3,800 points a second (see pi.js), which is about 13 minutes
-   for each 3,141,592; every Slice multiplies what comes out, so a stack of them is what brings the Polygons closer.
-   What the next Slice adds depends on the streak, which is how many Slices came straight before it: 2%, climbing
-   to 8% over the first twelve, then creeping up for as long as the streak lasts. Tune with: node tools/pace.mjs */
-const slice = streak => 0.02 + 0.005 * Math.min(streak, 12) + 0.0002 * Math.max(0, streak - 12);
+/* Slices of pi are the throttle. Scoring is held under about 3,800 points a second (see pi.js), which is 13 minutes
+   or more for each 3,141,592; every Slice multiplies what comes out, so a stack of them is what brings the Polygons
+   closer. What the next Slice adds depends on the streak, which is how many Slices came straight before it: 6%,
+   climbing to 30% over the first twelve, then creeping up for as long as the streak lasts. */
+const slice = streak => 0.06 + 0.02 * Math.min(streak, 12) + 0.001 * Math.max(0, streak - 12);
 const ROLL = 3;                                                // a streak this long takes its Slices without stopping the game
 const BREATHER = 30;                                           // seconds of ordinary corners between one Polygon and the next
 
-export { swarm, boost, heavy, slice, ROLL, BREATHER };
+/* A strong build fills the rim many times faster than a new circle does, so the rim asks for more as you grow.
+   With a flat rim a form came every two seconds late on, each with a clearing ripple and a moment of safety:
+   nothing could touch you, and the forms piled up as spare lives. */
+const RIM_FROM = 20, RIM_STEP = 2, RIM_SPAN = 44;
+const rim = form => Math.min(8 + 6 * form, 32) + RIM_STEP * Math.min(RIM_SPAN, Math.max(0, form - RIM_FROM));
+
+/* What ends a run. A touch with no shield up costs a form more for every Polygon rounded, and from the sixth
+   Polygon everything with corners speeds up for each one, without end: the older limits stop near the tenth. */
+const toll = crowns => 1 + crowns;
+const HASTE = 0.08, CALM = 6;
+const haste = crowns => 1 + HASTE * Math.max(0, crowns - CALM);
+const SHIELD = 2;                                              // hits one Shield takes
+const AEGIS = 5;                                               // shields an Aegis gives, and what each new form mends it back towards
+
+// Tune all of these with: node tools/pace.mjs
+export { swarm, boost, heavy, slice, ROLL, BREATHER, rim, toll, haste, SHIELD, AEGIS };

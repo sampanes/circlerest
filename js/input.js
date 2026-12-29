@@ -8,7 +8,7 @@ import { toast, showSound, setMode } from './ui/hud.js';
 import { shareRun } from './ui/share.js';
 import { showRun } from './ui/review.js';
 import { master, audioOn, tone } from './audio/synth.js';
-import { continueRun, finishRun, overAt, begin, pause, resume, choose } from './game/run.js';
+import { continueRun, finishRun, endRun, overAt, begin, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
 import { castRipple } from './game/rules.js';
 
@@ -71,6 +71,10 @@ el.runPlay.addEventListener('click', () => begin(true));
 el.runBack.addEventListener('click', () => setMode('over'));
 el.resume.addEventListener('click', resume);
 el.unroll.addEventListener('click', () => { S.rolling = false; resume(); toast('You choose again at the next form.'); });
+el.endRun.addEventListener('click', () => {        // two presses, so a stray tap cannot end a long run
+  if (el.endRun.dataset.armed) { endRun(); return; }
+  el.endRun.dataset.armed = '1'; el.endRun.textContent = 'Press again to end the run';
+});
 el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
 el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });
 el.sound.addEventListener('click', () => {

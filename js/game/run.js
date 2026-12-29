@@ -13,7 +13,7 @@ import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
-import { ROLL, BREATHER } from './scaling.js';
+import { ROLL, BREATHER, toll, AEGIS } from './scaling.js';
 import { title } from './polygon.js';
 import { note, takeReceipt, PICKED } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
@@ -29,7 +29,7 @@ function resetRun(seed) {
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
     shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
-    streak: 0, rolling: false });
+    streak: 0, rolling: false, quit: false });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -46,7 +46,7 @@ function begin(sameArena) {
 }
 function pause() {
   if (S.mode !== 'playing') return;
-  input.keys.clear(); setMode('paused'); el.resume.focus({ preventScroll: true });
+  input.keys.clear(); el.toast.classList.remove('is-on'); setMode('paused'); el.resume.focus({ preventScroll: true });
 }
 function resume() {
   if (S.mode !== 'paused') return;
@@ -77,6 +77,11 @@ export function finishRun() {
   S.won = true;
   finish();
 }
+export function endRun() {                           // from the pause card: stop here and keep the score. A Polygon rounded on the way makes it a win
+  if (S.mode !== 'paused') return;
+  S.won = S.crowns > 0; S.quit = !S.won;
+  finish();
+}
 function wrapUp(dt) {
   S.dying += dt; fade(dt);
   if (S.dying >= 1) finish();
@@ -86,8 +91,8 @@ function finish() {
   S.last = takeReceipt();
   S.best = Math.max(S.best, score);
   remember();
-  el.verdict.textContent = S.won ? 'you win' : 'cornered';
-  el.verdict.classList.toggle('is-lost', !S.won);
+  el.verdict.textContent = S.won ? 'you win' : S.quit ? 'at rest' : 'cornered';
+  el.verdict.classList.toggle('is-lost', !S.won && !S.quit);
   el.epitaph.textContent =
     S.crowns ? title(S.crowns) + ' · ' + S.crowns + 'π cleared' :
     top > 3 ? `You reached ${formLabel(top)}, ${top - 3} past circlerest.` :
@@ -128,12 +133,12 @@ function choose(i) {
     S.offers = null;
     S.relics.push(pw.id);
     S.crowns++;
-    if (pw.id === 'aegis') S.shields += 5;
+    if (pw.id === 'aegis') S.shields += AEGIS;
     note(PICKED + codeOf(pw.id));
     rebuild(); remember();
     el.milestone.textContent = title(S.crowns);
     const next = (S.crowns + 1) * TARGET;
-    el.nextPi.textContent = pw.name + ' earned. ' + (S.score < next ? 'Next Polygon at ' + fmt(next) + '.' : 'The next Polygon is already on its way.');
+    el.nextPi.textContent = pw.name + ' earned. ' + (S.score < next ? 'Next Polygon at ' + fmt(next) + '.' : 'The next Polygon is already on its way.') + ` A touch now costs ${toll(S.crowns)} forms.`;
     setMode('victory');
     el.continueRun.focus({ preventScroll: true });
     return;
@@ -141,7 +146,7 @@ function choose(i) {
   const rolled = S.rolling;
   take(pw); S.p.inv = Math.max(S.p.inv, 1);
   setMode('playing'); game.focus({ preventScroll: true });
-  if (S.rolling && !rolled) toast(`Streak ${S.streak}. Slices now roll on by themselves until a corner touches you.`, 3600);
+  if (S.rolling && !rolled) toast(`Streak ${S.streak}. Slices now roll on by themselves until a touch costs you a form.`, 3600);
   else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 

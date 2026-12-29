@@ -6,14 +6,15 @@ const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cos
 const VERSION = 3;
 export const isReward = what => what >= PICKED + codeOf('impact');
 function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
-const takeReceipt = () => ({ seed: S.world.seed, won: S.won, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
+const takeReceipt = () => ({ seed: S.world.seed, won: S.won, quit: S.quit, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
 
 function levels(rec) {                             // the log as rows, with the form each step left you on
   let form = 0;
   return rec.log.map(e => ({ ...e, form: isReward(e.what) ? form : e.what >= PICKED ? ++form : e.what === DROPPED ? --form : form }));
 }
 const topForm = rec => levels(rec).reduce((m, e) => Math.max(m, e.form), 0);
-const hitsTaken = rec => rec.log.filter(e => e.what < PICKED).length + (rec.won ? 0 : 1);
+const sameHit = (e, last) => e.what === DROPPED && last && last.what < PICKED && last.what !== ABSORBED && last.t === e.t;   // a touch can cost several forms, and each is a line
+const hitsTaken = rec => rec.log.filter((e, i) => e.what < PICKED && !sameHit(e, rec.log[i - 1])).length + (rec.won || rec.quit ? 0 : 1);
 
 const costly = log => log.filter(e => e.what === DROPPED || e.what === UNCHOSEN).length;
 
@@ -24,7 +25,7 @@ function checksum(bytes, seed) {                   // catches typos and edited n
 }
 function pack(rec) {                               // small numbers in 7-bit groups, each step stored as the change since the last
   const out = [], put = n => { while (n > 127) { out.push(n % 128 + 128); n = Math.floor(n / 128); } out.push(n); };
-  put(rec.old ? 1 : VERSION); put(rec.won ? 1 : 0); put(rec.log.length);
+  put(rec.old ? 1 : VERSION); put(rec.quit ? 2 : rec.won ? 1 : 0); put(rec.log.length);
   let t = 0, score = 0;
   for (const e of [...rec.log, { t: rec.t, score: rec.score }]) {
     if ('what' in e) put(e.what);
@@ -41,13 +42,13 @@ function unpack(text, seed) {                      // null unless every byte add
     const get = () => { let n = 0, m = 1, b; do { if (at >= bytes.length) throw new Error('short'); b = bytes[at++]; n += (b & 127) * m; m *= 128; } while (b > 127); return n; };
     const version = get();
     if (version < 1 || version > VERSION) return null;
-    const won = get() === 1, count = get(), log = [];
+    const how = get(), won = how === 1, quit = how === 2, count = get(), log = [];
     let t = 0, score = 0;
     for (let i = 0; i < count; i++) { const what = get(); t += get(); score += get(); log.push({ what, t, score }); }
     t += get(); score += get();
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
-    const rec = { seed, won, t, score, log, old: version < 3 };
+    const rec = { seed, won, quit, t, score, log, old: version < 3 };
     return levels(rec).every(e => e.form >= 0) ? rec : null;
   } catch { return null; }
 }

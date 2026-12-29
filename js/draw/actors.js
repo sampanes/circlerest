@@ -55,7 +55,7 @@ function drawBit(b) {
 }
 function drawPlayer(time) {
   const p = S.p, f = formOf(S.form), b = S.build;
-  if ((S.mode === 'dying' || S.mode === 'over') && !S.won) {    // cornered: the circle is squared off
+  if ((S.mode === 'dying' || S.mode === 'over') && !S.won && !S.quit) {    // cornered: the circle is squared off
     const k = clamp(1 - S.dying / 0.45, 0, 1);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.PI / 4);
     polyPath(4, p.r * Math.SQRT2, k); twoTone(k, px(2.5));
@@ -72,6 +72,11 @@ function drawPlayer(time) {
     const ready = 1 - p.cd / (b.ripple ? b.rippleCd : 1.5);
     ctx.globalAlpha = ready >= 1 ? 0.9 : 0.45; ctx.strokeStyle = C.circle; ctx.lineWidth = px(2);
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 12, -Math.PI / 2, -Math.PI / 2 + TAU * ready); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (S.shields) {                                           // shields: a bold arc for every hit they will take, up to twelve
+    const n = Math.min(S.shields, 12), gap = n > 1 ? 0.2 : 0, turn = calm ? 0 : time * 0.5;
+    ctx.strokeStyle = C.circle; ctx.lineWidth = px(3.5);
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 12 + px(5.5), turn + i * TAU / n + gap / 2, turn + (i + 1) * TAU / n - gap / 2); ctx.stroke(); }
   }
   ctx.globalAlpha = p.inv <= 0 ? 1 : calm ? 0.6 : Math.floor(p.inv * 14) % 2 ? 0.35 : 1;
   ctx.fillStyle = C.circleFill; ctx.strokeStyle = C.circle;

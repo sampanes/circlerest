@@ -5,7 +5,7 @@ import { GENES } from '../world/bestiary.js';
 import { S } from '../state.js';
 import { toast } from '../ui/hud.js';
 import { sendGold } from './polygon.js';
-import { swarm, heavy } from './scaling.js';
+import { swarm, heavy, haste } from './scaling.js';
 
 /* ---------- the director: spends a threat budget that rises and falls like breathing ---------- */
 function spawnBit() {
@@ -15,7 +15,7 @@ function spawnBit() {
   S.bits.push({ x, y, r: 10, val: 1, life: 10, age: 0 });
 }
 const toward = (ang, x, y) => Math.atan2(y - Math.sin(ang) * A, x - Math.cos(ang) * A);
-const speedOf = (sp, d) => Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d);
+const speedOf = (sp, d) => Math.min(GENES[sp.gene].cap * sp.elite, sp.v0 + GENES[sp.gene].gain * d) * haste(S.crowns);
 const arrived = () => S.world.species.filter(sp => S.t >= sp.since[0] || S.form >= sp.since[1]);
 function foe(sp, ang, dir, speed, warn, hp = 1) {          // enters from the rim at angle ang, heading dir, after a warning
   if (!sp.seen) { sp.seen = true; if (sp.index) toast(`New corners: ${sp.name}.`); }
@@ -50,7 +50,7 @@ function sendHeavy(dt) {
   S.next.heavy = h.every;
   if (S.foes.reduce((n, e) => n + (e.sp === sp), 0) >= h.most) return;
   const a = S.rng() * TAU;
-  foe(sp, a, toward(a, S.p.x, S.p.y), h.speed, 1.2, h.hp);
+  foe(sp, a, toward(a, S.p.x, S.p.y), h.speed * haste(S.crowns), 1.2, h.hp);
 }
 function direct(dt) {
   const n = S.next, R = S.rng, w = S.world, d = Math.min(24, S.t / 70 + S.form * 0.3) + Math.min(12, S.crowns);

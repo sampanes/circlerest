@@ -38,7 +38,8 @@ function showHud() {
     const text = fmt(sc); shown.score = sc; el.score.textContent = text; el.score.style.setProperty('--fit', Math.min(1, 9 / text.length).toFixed(3));
   }
   if (best !== shown.best) { shown.best = best; el.best.textContent = best; }
-  const mult = b.slice > 1 ? `×${b.slice.toFixed(2)}${S.streak ? ` · streak ${S.streak}` : ''}` : '';      // what Slices of pi are doing to the score
+  const mult = [b.slice > 1 && `×${b.slice.toFixed(2)}`, S.streak && `streak ${S.streak}`, S.shields && `${S.shields} shield${S.shields === 1 ? '' : 's'}`]
+    .filter(Boolean).join(' · ');                    // what Slices of pi are doing to the score, and the hits you can take for nothing
   if (mult !== shown.mult) { shown.mult = mult; el.mult.textContent = mult; }
   const q = b.ripple || S.boss ? Math.round((1 - S.p.cd / (b.ripple ? b.rippleCd : 1.5)) * 36) / 36 : 0;
   if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
@@ -52,6 +53,7 @@ function setMode(m) {
   el.pause.disabled = !(m === 'playing' || m === 'paused');
   el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
   el.unroll.hidden = !S.rolling;
+  el.endRun.dataset.armed = ''; el.endRun.textContent = 'End run, keep the score';
   showForm();
 }
 

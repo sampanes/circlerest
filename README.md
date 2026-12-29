@@ -10,7 +10,14 @@ or ripples to turn its octagon into a circle. Tap, click or press Space for a ri
 
 Once the powers run short, every new form offers a Slice of pi. Each one multiplies everything you score,
 and each one taken in a row adds more than the last, so a streak of them brings the Polygons closer and
-closer. From the third in a row they take themselves. Any other power, or any touch, ends the streak.
+closer. From the third in a row they take themselves. Any other power ends the streak, and so does a
+touch that gets through.
+
+A Shield takes two hits whole: forms, powers and streak all stay. The arcs around your circle are the
+hits you have left, and the count sits under the score. With no shield up, a touch costs one form, and
+one more for every Polygon you have rounded. Past the sixth Polygon everything with corners also gets
+faster each time, without end, so every run is cornered eventually. **End run** on the pause card stops
+while you are ahead and keeps the score.
 
 Pick a permanent power after each boss. Finish victorious or keep rolling with the same build.
 Your highest total score counts, even if you eventually get cornered. The new scoring starts a fresh record.
@@ -31,7 +38,8 @@ It needs the server because browsers refuse to load ES modules from `file://`.
 
 `node tools/sim.mjs` plays the real rules with bots, dodging and standing still, and prints who wins.
 The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each power's strength is in `js/world/powers.js`. `node tools/builds.mjs` compares build strategies and skill levels.
-`node tools/pace.mjs` shows when each Polygon falls, with and without Slices of pi.
+`node tools/pace.mjs` plays long runs three ways (every Slice, Slices behind a Shield, no Slices) and shows
+when each Polygon falls, how often a form comes, and when the run is cornered.
 
 ## Layout
 

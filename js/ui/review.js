@@ -12,7 +12,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function verdict(rec) {                            // how a run ended, in a few words
   const n = rec.log.filter(e => isReward(e.what)).length;
   if (n) return title(n) + (rec.won ? ' · victorious' : ' · cornered');
-  return rec.won ? 'reached pi' : `cornered as ${formLabel(levels(rec).at(-1)?.form ?? 0)}`;
+  return rec.won ? 'reached pi' : `${rec.quit ? 'at rest' : 'cornered'} as ${formLabel(levels(rec).at(-1)?.form ?? 0)}`;
 }
 const summary = rec => `${fmt(rec.score)}, ${verdict(rec)}. ${clock(rec.t)}, ${count(topForm(rec), 'level')}, ${count(hitsTaken(rec), 'hit')}.`;
 function row(cells, hit) {
@@ -26,7 +26,7 @@ function showRun(rec, mine) {
   el.runSum.textContent = summary(rec);
   el.runList.replaceChildren(
     ...levels(rec).map(e => row([isReward(e.what) ? 'π bonus' : formTag(e.form), e.what >= PICKED ? nameOfCode(e.what - PICKED) ?? 'a power' : e.what === DROPPED ? 'hit, lost a form' : e.what === ABSORBED ? 'hit, shield took it' : 'hit before choosing', clock(e.t), fmt(e.score)], e.what < PICKED)),
-    row([rec.won ? 'pi' : 'cornered', '', clock(rec.t), fmt(rec.score)], !rec.won));
+    row([rec.won ? 'pi' : rec.quit ? 'at rest' : 'cornered', '', clock(rec.t), fmt(rec.score)], !rec.won && !rec.quit));
   el.runBack.hidden = !mine;
   setMode('review'); el.runList.scrollTop = 0;
 }
