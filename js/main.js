@@ -3,7 +3,7 @@ import { clamp, fmt } from './lib/math.js';
 import { newSeed } from './lib/random.js';
 import { formName, formOf } from './world/forms.js';
 import { makeWorld } from './world/world.js';
-import { BASE } from './world/powers.js';
+import { BASE, rewards } from './world/powers.js';
 import { S, input } from './state.js';
 import { recall } from './storage.js';
 import { game, well, el } from './ui/dom.js';
@@ -36,20 +36,23 @@ function frame(now) {
 function start(data) {
   data = data || {};
   const saved = recall(), num = (v, lo, hi) => clamp(Number.isFinite(+v) ? +v : lo, lo, hi);
-  S.best = Math.max(num(saved.best, 0, 1e9), num(data.best, 0, 1e9));
-  S.win = saved.win;
-  if (saved.oldBest) { el.oldBest.textContent = `Your best under the old scoring: ${fmt(saved.oldBest)}.`; el.oldBest.hidden = false; }
+  S.best = Math.max(num(saved.best, 0, Number.MAX_SAFE_INTEGER), num(data.best, 0, Number.MAX_SAFE_INTEGER));
   S.sound = typeof data.sound === 'boolean' ? data.sound : saved.sound !== false;
   readColors(); measure(); showSound();
   const run = data.run;
   if (run && Number.isFinite(+run.seed)) {         // the page was updated mid-run: bring the run back, paused
     resetRun(+run.seed >>> 0); S.fresh = false;
-    S.powers = (Array.isArray(run.powers) ? run.powers : []).filter(pw => pw && Array.isArray(pw.mods)).slice(0, 60).map(pw => ({
+    S.powers = (Array.isArray(run.powers) ? run.powers : []).filter(pw => pw && Array.isArray(pw.mods)).map(pw => ({
       id: String(pw.id || ''), name: String(pw.name || 'Power').slice(0, 40), text: String(pw.text || '').slice(0, 90),
       mods: pw.mods.filter(m => Array.isArray(m) && m[0] in BASE && ['add', 'mul', 'set'].includes(m[1]) && Number.isFinite(m[2])),
     }));
+    S.relics = (run.relics || []).filter(id => rewards.some(r => r.id === id));
+    S.crowns = S.relics.length;
+    S.reward = !!run.reward;
+    S.shields = num(run.shields, 0, Number.MAX_SAFE_INTEGER);
+    S.log = run.log || [];
     S.form = S.powers.length + (run.draft ? 1 : 0); S.topForm = Math.max(S.form, Math.round(num(run.topForm, 0, 999)));
-    S.t = num(run.t, 0, 1e6); S.score = num(run.score, 0, 1e9); S.hold = num(run.hold, 0, 1e6);
+    S.t = num(run.t, 0, 1e6); S.score = num(run.score, 0, Number.MAX_SAFE_INTEGER); S.hold = num(run.hold, 0, 1e6);
     S.meter = num(run.meter, 0, formOf(S.form).need - 1); S.p.r = formOf(S.form).r; S.p.inv = 2;
     if (run.draft) S.pending = 0.05;               // a power was still waiting to be chosen
     rebuild(); setMode('paused');
@@ -70,8 +73,9 @@ function start(data) {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({
   best: S.best, sound: S.sound,
-  run: ['playing', 'paused', 'choosing'].includes(S.mode)
+  run: ['playing', 'paused', 'choosing', 'victory'].includes(S.mode)
     ? { seed: S.world.seed, t: S.t, score: S.score, topForm: S.topForm, meter: S.meter, hold: S.hold, draft: S.form > S.powers.length,
+        relics: S.relics, reward: S.reward, shields: S.shields, log: S.log,
         powers: S.powers.map(({ id, name, text, mods }) => ({ id, name, text, mods })) }
     : null,
 }));

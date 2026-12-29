@@ -3,7 +3,6 @@ import { fmt } from '../lib/math.js';
 import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
-import { pct } from '../game/pi.js';
 import { game, el } from './dom.js';
 
 const shown = { score: -1, best: -1, cd: -1 };
@@ -23,8 +22,8 @@ function showForm() {                              // the ladder is a window of 
     tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : 'a new power';
     more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.' : TIPS[Math.min(2, n - S.form - 1)];
   });
-  el.ripple.disabled = !(S.build.ripple && S.mode === 'playing');
-  el.rippleKey.textContent = S.build.ripple ? (coarse ? 'tap' : 'space') : 'locked';
+  el.ripple.disabled = !((S.build.ripple || S.boss) && S.mode === 'playing');
+  el.rippleKey.textContent = S.build.ripple || S.boss ? (coarse ? 'tap' : 'space') : 'locked';
 }
 function showSound() { el.sound.textContent = S.sound ? 'Sound on' : 'Sound off'; el.sound.setAttribute('aria-pressed', String(S.sound)); }
 function showWorld() {
@@ -34,14 +33,15 @@ function showWorld() {
   el.replay.textContent = `Replay arena ${w.name}`;
 }
 function showHud() {
-  const sc = Math.round(S.score), best = S.win ? pct(S.win.miss) : fmt(Math.max(S.best, sc)), b = S.build;
+  const sc = Math.round(S.score), best = fmt(Math.max(S.best, sc)), b = S.build;
   if (sc !== shown.score) { shown.score = sc; el.score.textContent = fmt(sc); }
   if (best !== shown.best) { shown.best = best; el.best.textContent = best; }
-  const q = b.ripple ? Math.round((1 - S.p.cd / b.rippleCd) * 36) / 36 : 0;
+  const q = b.ripple || S.boss ? Math.round((1 - S.p.cd / (b.ripple ? b.rippleCd : 1.5)) * 36) / 36 : 0;
   if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
 }
 function setMode(m) {
   S.mode = m;
+  el.victory.hidden = m !== "victory";
   game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
   game.classList.toggle('in-run', m !== 'title' && m !== 'over');
   el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing'; el.review.hidden = m !== 'review';

@@ -4,7 +4,7 @@ import {spawn} from 'child_process';import fs from 'fs';
 import os from 'os';import path from 'path';
 const OUT=fs.mkdtempSync(path.join(os.tmpdir(),'circlerest-test-')).replace(/\\/g,'/')+'/';console.log('output in',OUT);
 const D=OUT,base='http://127.0.0.1:8137/';
-const exe=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const exe=['/usr/bin/chromium','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
 const zz=ms=>new Promise(r=>setTimeout(r,ms));let fail=0;const ok=(n,v,x='')=>{console.log(v?'PASS':'FAIL',n,x);if(!v)fail=1};
 async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+D+'prof-sh'+port+Date.now(),'about:blank']);try{
  let t;for(let i=0;i<50&&!t;i++){await zz(200);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page')}catch{}}
@@ -22,14 +22,35 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  const fin=async(score,extra='')=>{await ev(`Object.assign(circlerest.S,{t:1202.5,score:${score},topForm:24,form:20,log:${LOG}});circlerest.S.p.inv=9;${extra}`)};
  const inside=id=>ev(`(()=>{const b=document.getElementById('${id}').getBoundingClientRect(),c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2,cx=c.x+R,cy=c.y+R;return [[b.left,b.top],[b.right,b.top],[b.left,b.bottom],[b.right,b.bottom]].every(p=>Math.hypot(p[0]-cx,p[1]-cy)<=R+2)})()`);
  await go('');
- ok(tag+' old best kept apart',(await txt('old-best')).includes('2,718,281')&&await txt("best")=="0"&&await txt("sound")=="Sound off");await shot(tag+'-title.png');
- await click('play');await fin(3141592,'circlerest.S.log=[];circlerest.S.topPace=0;circlerest.S.foes.length=circlerest.S.bits.length=0');await zz(1500);ok(tag+' still rolling',await mode()=='dying');await zz(2900);
- ok(tag+' clean landing is perfect',await mode()=='over'&&await txt('verdict')=='perfect pi'&&await txt('final')=='3,141,592',await txt('final')+' best '+await txt('final-best'));await shot(tag+'-win.png');
- await click('again');await fin(3141592,'circlerest.S.topPace=25613;circlerest.S.foes.length=circlerest.S.bits.length=0');await zz(4400);ok(tag+' overshoot is a percentage',/^You overshot pi by 2\.5[56]%\. 3 hits add 0\.09%, so you missed by 2\.6[45]%\.$/.test(await txt('epitaph'))&&await txt('verdict')=='you win',await txt('epitaph')+' best '+await txt('final-best'));ok(tag+' hud best is the miss',/^0\.00%$/.test(await txt('best')),await txt('best'));await shot(tag+'-over.png');
+ ok(tag+' fresh best and saved sound',await txt("best")=="0"&&await txt("sound")=="Sound off");await shot(tag+'-title.png');
+ const clearBoss = async () => {
+   await zz(400);
+   ok(tag+' Polygon arrives',await ev('circlerest.S.boss?.sp.sides===8'));
+   await shot(tag+'-boss.png');
+   await ev(`(async()=>{
+     const {update}=await import('/js/game/update.js'),{wave}=await import('/js/game/effects.js');
+     const {S}=circlerest;
+     S.bits.length=0;
+     for(let i=0;i<6;i++){
+       S.boss.safe=0; wave(1100,0.7,Infinity); S.waves.at(-1).r0=1100; update(.016);
+     }
+     for(let i=0;i<70&&S.mode==='playing';i++)update(.017);
+   })()`);
+   await zz(420);
+   ok(tag+' reward fits',await mode()==='choosing'&&await inside('opts'));
+   await ev('circlerest.choose(1)');
+   ok(tag+' victory buttons fit',await mode()==='victory'&&await inside('continue-run')&&await inside('finish-run'));
+   await shot(tag+'-victory.png');
+ };
+ await click('play');await fin(3141592);await clearBoss();
+ await click('continue-run');
+ ok(tag+' endless retains bonus',await ev('circlerest.S.build.counter===2&&circlerest.S.mode==="playing"'));
+ await ev('circlerest.S.score=6283184');await clearBoss();await click('finish-run');await zz(100);
+ ok(tag+' victorious total',await mode()==='over'&&await txt('verdict')==='you win'&&await txt('best')===await txt('final'));await shot(tag+'-over.png');
  for(const id of['again','replay','levels','share'])ok(tag+' '+id+' fits the circle',await inside(id));
  await click('share');await zz(150);const sh=await ev('__s.length?__s[0].url:__c[0]');ok(tag+' shares only the link',/^https?:\/\/\S+\?arena=\d+&run=[\w-]+$/.test(sh)&&await ev('__s.length?Object.keys(__s[0]).join()==="url":true'));console.log(tag,sh.length,sh);
  const url=sh.match(/\?arena=\S+/)[0];
- await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==35);const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
+ await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==37);const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
  for(const id of['run-name','run-play','run-back'])ok(tag+' '+id+' fits',await inside(id));
  ok(tag+' list scrolls',await ev('(()=>{const l=document.getElementById("run-list");l.scrollTop=99;return l.scrollTop>0&&l.scrollWidth<=l.clientWidth})()'));
  await click('run-back');ok(tag+' back',await mode()=='over');
@@ -41,9 +62,10 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  await go('?arena=12345&run=AQAEBAqsAgUUhAcAGfAVAw-4Fx7hKYiZ0a8B');ok(tag+' links from before still open',await mode()=='review'&&(await txt('run-sum')).startsWith('12,345'),await txt('run-sum'));
  await go('');await click('play');await ev("Object.assign(circlerest.S,{meter:999,pending:0.01,form:1})");await zz(500);ok(tag+' draft fits',await mode()=='choosing'&&await inside('draft-say')&&await inside('opts'));await shot(tag+'-draft.png');
  await go('');await click('play');await fin(3141100);await zz(200);ok(tag+' no final stretch',!(await txt('toast')).includes('roundness counts'));await click('pause');ok(tag+' no stop button',await ev('!document.getElementById("stop")'));await click('resume');
- await ev(`circlerest.S.score=3141692;circlerest.S.topPace=19000;circlerest.S.foes.length=circlerest.S.bits.length=0`);await zz(4400);ok(tag+' overshoot wins, does not beat perfect',await txt('verdict')=='you win'&&/^0\.00%$/.test(await txt('final-best')),await txt('epitaph')+' '+await txt('final-best'));
+ await ev('circlerest.S.score=3141692');await clearBoss();await click('finish-run');
+ ok(tag+' best survives a lower win',await ev('circlerest.S.best>=6283184'));
  await click('again');ok(tag+' new run resets',await ev('!circlerest.S.won&&!circlerest.S.log.length&&circlerest.S.score==0'));
- await fin(500,`circlerest.S.score=500;circlerest.S.build.moons=3;circlerest.S.topForm=20;circlerest.S.next.heavy=0;circlerest.S.p.inv=60`);await zz(2500);await ev('circlerest.S.next.heavy=0');await zz(2500);ok(tag+' heavies arrive, only they are tough',await ev('circlerest.S.foes.some(f=>f.sp.heavy)&&circlerest.S.foes.every(f=>f.sp.heavy||f.hp<=1)'));await shot(tag+'-late.png');ok(tag+' late game runs',['playing','choosing'].includes(await mode()),await mode()+' hp '+await ev('Math.max(0,...circlerest.S.foes.map(f=>f.hp))'));
+ await fin(1000000,`circlerest.S.score=1000000;circlerest.S.build.moons=3;circlerest.S.topForm=20;circlerest.S.next.heavy=0;circlerest.S.p.inv=60`);await zz(2500);await ev('circlerest.S.next.heavy=0');await zz(2500);ok(tag+' heavies arrive, only they are tough',await ev('circlerest.S.foes.some(f=>f.sp.heavy)&&circlerest.S.foes.every(f=>f.sp.heavy||f.hp<=1)'));await shot(tag+'-late.png');ok(tag+' late game runs',['playing','choosing'].includes(await mode()),await mode()+' hp '+await ev('Math.max(0,...circlerest.S.foes.map(f=>f.hp))'));
  await ev(`Object.assign(circlerest.S,{mode:'playing',form:0,shields:1,log:[]});circlerest.S.p.inv=0;circlerest.S.waves.length=0;circlerest.S.build.moons=0`);
  await ev(`circlerest.S.mode='dying';circlerest.S.dying=.99`);await zz(400);ok(tag+' losing still says cornered',await txt('verdict')=='cornered');
  ok(tag+' score clear of buttons',await ev(`(()=>{document.getElementById('best').textContent=document.getElementById('score').textContent='3,141,590';const a=document.querySelector('.score').getBoundingClientRect(),b=document.querySelector('.tools').getBoundingClientRect();return a.right<=b.left||a.bottom<=b.top})()`));

@@ -4,7 +4,7 @@ import {spawn} from 'child_process';import fs from 'fs';
 import os from 'os';import path from 'path';
 const OUT=fs.mkdtempSync(path.join(os.tmpdir(),'circlerest-test-')).replace(/\\/g,'/')+'/';console.log('output in',OUT);
 const D=OUT;const base=process.argv[2]||'http://127.0.0.1:8137/';
-const exe=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const exe=['/usr/bin/chromium','C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
 const zz=ms=>new Promise(r=>setTimeout(r,ms));const c=spawn(exe,['--headless=new','--remote-debugging-port=9391','--user-data-dir='+D+'prof-hs'+Date.now(),'about:blank']);
 const H='http://127.0.0.1:9391/json';let fail=0;const ok=(n,v,x='')=>{console.log(v?'PASS':'FAIL',n,x);if(!v)fail=1};
 async function tab(){const t=await(await fetch(H+'/new?about:blank',{method:'PUT'})).json();const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const w={},errs=[];ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)w[m.id]?.(m);else if(m.method=='Runtime.exceptionThrown')errs.push(m.params.exceptionDetails.text)};

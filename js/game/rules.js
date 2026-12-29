@@ -17,6 +17,7 @@ function collect(b) {
 }
 function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
   const p = S.p;
+  S.shields += S.relics.filter(id => id === 'aegis').length;
   S.form++; S.topForm = Math.max(S.topForm, S.form); S.meter = 0; S.shown = 0;
   earn(100 * S.form); p.inv = Math.max(p.inv, 1.2); S.rise = { t: 0 }; S.pending = 0.5;
   wave(S.form > 3 ? 420 : 330, 0.5, 3);
@@ -24,8 +25,8 @@ function levelUp() {                               // the rim is full: a new for
 }
 function castRipple() {
   const p = S.p, b = S.build;
-  if (S.mode !== 'playing' || !b.ripple || p.cd > 0) return;
-  wave(b.rippleR, 0.5); p.cd = b.rippleCd; sfx.ripple();
+  if (S.mode !== 'playing' || (!b.ripple && !S.boss) || p.cd > 0) return;
+  wave(b.ripple ? b.rippleR : 500, 0.5); p.cd = b.ripple ? b.rippleCd : 1.5; sfx.ripple();
   for (let i = 1; i <= b.echo; i++) S.echoes.push(0.3 * i);
 }
 function roundOff(e) {
@@ -57,9 +58,14 @@ function struck(e, dt) {                           // has a moon or a ripple fin
   const reach = e.size * 0.85 + S.build.moonR;
   let hits = 0;
   if ((e.safe -= dt) > 0) return false;            // a heavy shrugs for a moment after each hit
-  if (eachMoon((x, y) => Math.hypot(e.x - x, e.y - y) < reach)) hits = 1;
+  if (!e.sp.heavy && S.guardians.some(g => g.state === 'live' && Math.hypot(g.x - e.x, g.y - e.y) < 145)) return false;
+  if (!S.deflect && eachMoon((x, y) => Math.hypot(e.x - x, e.y - y) < reach)) {
+    hits = 1;
+    if (e.sp.kind === 'Reflector') { S.deflect = 0.45; S.orbit += Math.PI / 2; }
+  }
   for (const w of S.waves) if (!w.met.has(e) && Math.hypot(e.x - w.x, e.y - w.y) < w.r + e.size * 0.5) { w.met.add(e); hits = Math.max(hits, w.hits); }
   if (!hits) return false;
+  if (e.sp.heavy) hits += S.relics.filter(id => id === 'impact').length;
   if ((e.hp -= hits) <= 0) return true;
   e.safe = 0.25; puff(e.x, e.y, e.size * 0.7, e.size + 14, 0.2, 'heavy');
   return false;

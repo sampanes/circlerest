@@ -4,9 +4,12 @@ A small arcade game. No dependencies, no build step.
 
 **Just want to play? https://sampanes.github.io/circlerest/** Nothing to install.
 
-You win by reaching 3,141,592. Then you roll on for 3.14 seconds at the fastest pace you scored, so a strong
-build gets there sooner but overshoots by more. Each hit a shield does not take adds 0.03% to your miss.
-The smallest miss is the best win, and under 1% is a perfect pi.
+Purple heavies join the red swarms at 1,000,000 points. Gold elites arrive at 2,000,000.
+Every 3,141,592 points a Polygon takes over the arena. Dodge its marked charges and use moons
+or ripples to turn its octagon into a circle. Tap, click or press Space for a ripple during the fight.
+
+Pick a permanent power after each boss. Finish victorious or keep rolling with the same build.
+Your highest total score counts, even if you eventually get cornered. The new scoring starts a fresh record.
 
 Every arena grows from one seed. **Share this run** gives you a link with the arena and the whole run,
 level by level (`?arena=SEED&run=...`). A checksum catches damaged or casually edited links. It cannot

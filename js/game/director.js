@@ -4,6 +4,7 @@ import { A } from '../config.js';
 import { GENES } from '../world/bestiary.js';
 import { S } from '../state.js';
 import { toast } from '../ui/hud.js';
+import { sendGold } from './polygon.js';
 import { swarm, heavy } from './scaling.js';
 
 /* ---------- the director: spends a threat budget that rises and falls like breathing ---------- */
@@ -44,7 +45,7 @@ function formation(budget, d) {                    // a layout, an aim and a rhy
   }
 }
 function sendHeavy(dt) {
-  const h = heavy(S.form), sp = S.world.heavy;
+  const h = heavy(Math.min(19, Math.max(5, S.form)) + Math.min(10, S.crowns)), sp = S.world.heavy;
   if (!h || (S.next.heavy -= dt) > 0) return;
   S.next.heavy = h.every;
   if (S.foes.reduce((n, e) => n + (e.sp === sp), 0) >= h.most) return;
@@ -52,10 +53,15 @@ function sendHeavy(dt) {
   foe(sp, a, toward(a, S.p.x, S.p.y), h.speed, 1.2, h.hp);
 }
 function direct(dt) {
-  const n = S.next, R = S.rng, w = S.world, d = S.t / 70 + S.form * 0.3;
+  const n = S.next, R = S.rng, w = S.world, d = Math.min(24, S.t / 70 + S.form * 0.3) + Math.min(12, S.crowns);
   if ((n.bit -= dt) <= 0) { n.bit = span(R, 0.9, 1.5); if (S.bits.length < 8) spawnBit(); }
   const crowd = swarm(S.form);
-  sendHeavy(dt);
+  if (S.boss) return;
+  if (S.score >= 1000000) {
+    if (!n.purple) { n.purple = true; toast('Purple corners take multiple hits.'); }
+    sendHeavy(dt);
+  }
+  sendGold(dt);
   const rate = crowd * (0.55 + 0.5 * d) * (1 + 0.4 * Math.sin(S.t * TAU / w.period + w.phase));
   S.pot = Math.min(6 * crowd, S.pot + rate * dt);
   if (S.t > 18) S.wavePot += rate / crowd * 0.5 * dt;
@@ -65,7 +71,7 @@ function direct(dt) {
     const pool = arrived().filter(sp => sp.cost <= S.pot && (sp.gene !== 'seek' || seekers < 8));
     if (pool.length && S.foes.length < 32 + 16 * crowd) { const sp = weighted(R, pool, k => 1 / k.cost); S.pot -= sp.cost; single(sp, d); }
   }
-  if (S.wavePot >= n.waveCost) { S.wavePot -= n.waveCost; formation(n.waveCost, d); n.waveCost = span(R, 4, 8) + Math.min(6, d * 1.5); }
+  if (S.wavePot >= n.waveCost && S.foes.length < 108) { S.wavePot -= n.waveCost; formation(n.waveCost, d); n.waveCost = span(R, 4, 8) + Math.min(6, d * 1.5); }
 }
 
 export { spawnBit, direct };

@@ -28,12 +28,17 @@ const KITS = [
 const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
   { id: 'pi',     make: form => ({ ...perk('Slice of pi', `${314 * Math.max(1, form - 2)} points, multiplied. Slices grow with you.`), bonus: 314 * Math.max(1, form - 2) }) },
   { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next hit for you.'), shield: 1 }) },
-  { id: 'blast',  make: () => ({ ...perk('Blast', 'Rounds off every corner in the arena, right now.'), blast: true }) },
+  { id: 'blast',  make: () => ({ ...perk('Blast', 'Clear the arena or break one boss side.'), blast: true }) },
 ];
-const CODES = [...KITS, ...ENDLESS];               // run links store a power as its place here, so only ever add to the end of either list
+export const rewards = [
+  { id: 'impact', ...perk('Impact', 'Deal an extra hit to tough corners.') },
+  { id: 'twin', ...perk('Twin moons', 'Add two outer moons forever.', ['counter', 'add', 2]) },
+  { id: 'aegis', ...perk('Aegis', 'Gain five shields and one per level.') },
+];
+const CODES = [...KITS, ...ENDLESS, ...rewards];               // run links store a power as its place here, so only ever add to the end of either list
 const codeOf = id => CODES.findIndex(k => k.id === id);
 const strengthOf = id => CODES[codeOf(id)]?.power ?? 0;
-const nameOfCode = c => CODES[c]?.make(() => 0).name;
+const nameOfCode = c => CODES[c]?.name ?? CODES[c]?.make(() => 0).name;
 function offer(b, form, R) {
   const open = KITS.filter(k => k.ok(b));
   const out = form <= 3 ? shuffle(R, open.filter(k => k.core)).slice(0, 2) : [];   // early on, at least two of the three basics

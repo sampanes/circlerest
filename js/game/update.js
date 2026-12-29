@@ -4,7 +4,8 @@ import { A, ROUND_T, FOLLOW, VMAX, KEY_SPEED } from '../config.js';
 import { formOf } from '../world/forms.js';
 import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
-import { openDraft, win } from './run.js';
+import { openDraft, reward } from './run.js';
+import { startBoss, moveGold, breakSide } from './polygon.js';
 import { TARGET, settle } from './pi.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
@@ -18,6 +19,8 @@ function update(dt) {
   S.orbit += dt * b.orbitV;
   S.shown += (Math.min(1, S.meter / f.need) - S.shown) * Math.min(1, dt * 12);
   fade(dt); settle(dt);
+  S.deflect = Math.max(0, S.deflect - dt);
+  if (S.reward) { reward(); return; }
   if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); return; }
 
   // roll
@@ -54,6 +57,8 @@ function update(dt) {
     else if (bit.life <= 0) S.bits.splice(i, 1);
   }
 
+  if (!S.boss && S.pending <= 0 && S.score >= TARGET * (S.crowns + 1)) startBoss();
+  S.guardians = S.foes.filter(e => e.sp.kind === 'Guardian' && e.state === 'live');
   // things with corners
   let nearest = Infinity;
   for (let i = S.foes.length - 1; i >= 0; i--) {
@@ -61,12 +66,17 @@ function update(dt) {
     if (e.state === 'warn') { if ((e.t -= dt) <= 0) e.state = 'live'; continue; }
     if (e.state === 'rounding') {
       e.t += dt; e.x += e.vx * dt * 0.25; e.y += e.vy * dt * 0.25;
+      if (e === S.boss) {
+        if (e.t >= 1.1) { reward(); return; }
+        continue;
+      }
       if (e.t >= ROUND_T) { S.foes.splice(i, 1); dropBit(e); }
       continue;
     }
     if (e.state === 'leaving') { if ((e.t += dt) >= 0.4) S.foes.splice(i, 1); continue; }
     e.age += dt;
-    if (sp.gene === 'seek') {                      // turns towards you, then gives up
+    if (sp.gold) moveGold(e, dt);
+    else if (sp.gene === 'seek') {                      // turns towards you, then gives up
       if (e.age > sp.life) { e.state = 'leaving'; e.t = 0; continue; }
       let turn = Math.atan2(p.y - e.y, p.x - e.x) - e.dir; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       e.dir += clamp(turn, -sp.turn * dt, sp.turn * dt);
@@ -86,7 +96,16 @@ function update(dt) {
       const nx = e.x / r, ny = e.y / r, dot = e.vx * nx + e.vy * ny;
       e.vx -= 2 * dot * nx; e.vy -= 2 * dot * ny; e.bounces--;
     } else if (outward && r > A + e.size + 10) { S.foes.splice(i, 1); continue; }
-    if (struck(e, dt)) { roundOff(e); continue; }
+    if (struck(e, dt)) {
+      if (!breakSide(e)) roundOff(e);
+      if (e === S.boss && e.state === 'rounding') {
+        e.vx = e.vy = 0;
+        S.foes = [e];
+        S.p.inv = 2;
+        return;
+      }
+      continue;
+    }
     const gap = Math.hypot(e.x - p.x, e.y - p.y);
     if (gap - e.size < nearest) nearest = gap - e.size;
     if (p.inv <= 0 && gap < p.r * 0.9 * b.slim + e.size * sp.hit) { hurt(); if (S.mode !== 'playing') return; }
@@ -98,7 +117,6 @@ function update(dt) {
     const a = pack[i], c = pack[j], dx = c.x - a.x, dy = c.y - a.y, dd = Math.hypot(dx, dy) || 1, min = (a.size + c.size) * 0.95;
     if (dd < min) { const push = (min - dd) / 2; a.x -= dx / dd * push; a.y -= dy / dd * push; c.x += dx / dd * push; c.y += dy / dd * push; }
   }
-  if (S.score >= TARGET) { win(); return; }
   direct(dt);
 }
 

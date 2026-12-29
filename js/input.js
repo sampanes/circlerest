@@ -8,10 +8,12 @@ import { showSound, setMode } from './ui/hud.js';
 import { shareRun } from './ui/share.js';
 import { showRun } from './ui/review.js';
 import { master, audioOn, tone } from './audio/synth.js';
-import { overAt, begin, pause, resume, choose } from './game/run.js';
+import { continueRun, finishRun, overAt, begin, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
 import { castRipple } from './game/rules.js';
 
+document.getElementById('continue-run').addEventListener('click', continueRun);
+document.getElementById('finish-run').addEventListener('click', finishRun);
 addEventListener('keydown', e => {
   const onControl = e.target instanceof Element && e.target.closest('button,a');
   if (S.mode === 'playing') {

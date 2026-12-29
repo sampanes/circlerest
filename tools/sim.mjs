@@ -2,7 +2,7 @@
 // dodge: dodges and collects throughout. idle N: the same until form N, then never moves again.
 import { S, DT, LIMIT, wait, steer, aim, resetRun, choose, update, castRipple } from './bot.mjs';
 
-const bands = [4, 8, 12, 16, 20, 99].map(top => ({ top, t: 0, burst: 0, felled: 0, byHeavy: 0, byOther: 0 })), burst = new WeakSet();
+const bands = [4, 8, 12, 16, 20, Infinity].map(top => ({ top, t: 0, burst: 0, felled: 0, byHeavy: 0, byOther: 0 })), burst = new WeakSet();
 function tally(before) {                           // what died, and what did the hitting, by form
   const b = bands.find(x => S.form < x.top); b.t += DT;
   for (const e of S.foes) if (e.state === 'rounding' && !burst.has(e)) { burst.add(e); if (e.sp.heavy) b.felled++; else b.burst++; }
@@ -22,7 +22,7 @@ function play(seed, idleFrom) {
     if (still) { aim(S.p.x, S.p.y); castRipple(); } else if (i % 6 === 0) { steer(); if (S.foes.some(e => e.state === 'live' && Math.hypot(e.x - S.p.x, e.y - S.p.y) < 200)) castRipple(); }
     const hits = S.log.filter(e => e.what < 3).length; update(DT); tally(hits); heavies = Math.max(heavies, S.foes.filter(e => e.sp.heavy).length); crowd = Math.max(crowd, S.foes.length);
   }
-  return { t: S.t, score: S.score, top: S.topForm, won: S.won, still, heavies, crowd };
+  return { t: S.t, score: S.score, top: S.topForm, won: S.crowns > 0, still, heavies, crowd };
 }
 const runs = +process.argv[2] || 12, first = +process.argv[3] || 1, clockText = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const verbose = process.argv.includes('-v');
