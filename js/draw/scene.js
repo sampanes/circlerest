@@ -3,13 +3,33 @@ import { TAU, rand } from '../lib/math.js';
 import { A, calm } from '../config.js';
 import { S } from '../state.js';
 import { ctx } from '../ui/dom.js';
-import { V, C, px } from '../ui/view.js';
+import { pattern, V, C, px } from '../ui/view.js';
 import { ring } from './shapes.js';
 import { drawFoe, drawWarn, drawBit, drawPlayer } from './actors.js';
 
-function drawArt(time) {
+// Rasterize the seeded geometry once. Let the compositor rotate it.
+const paper = pattern.getContext('2d');
+let art, revision, rotation, shaking = false;
+function drawArt(ctx, time) {
   const a = S.world.art;
-  ctx.save(); ctx.rotate(a.tilt + (calm ? 0 : a.turn * time * 0.03));
+  if (art === a && revision === V.revision) return;
+  art = a;
+  revision = V.revision;
+  rotation?.cancel();
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, pattern.width, pattern.height);
+  ctx.save();
+  ctx.translate(pattern.width / 2, pattern.height / 2);
+  ctx.scale(V.s * V.dpr, V.s * V.dpr);
+  ctx.rotate(a.tilt);
+  ctx.lineCap = 'round';
+  if (!calm) {
+    rotation = pattern.animate([
+      { transform: 'rotate(0turn)' },
+      { transform: 'rotate(' + a.turn + 'turn)' }
+    ], { duration: TAU / 0.03 * 1000, iterations: Infinity });
+    rotation.currentTime = time * 1000;
+  }
   ctx.strokeStyle = ctx.fillStyle = C.line; ctx.lineWidth = px(1); ctx.beginPath();
   for (const c of a.circles) { ctx.moveTo(c[0] + c[2], c[1]); ctx.arc(c[0], c[1], c[2], 0, TAU); }
   for (const l of a.lines) { ctx.moveTo(l[0], l[1]); ctx.lineTo(l[2], l[3]); }
@@ -20,12 +40,16 @@ function drawArt(time) {
 }
 function draw(time) {
   const p = S.p;
-  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.clearRect(0, 0, V.w, V.h);
+  ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); ctx.clearRect(0, 0, V.side, V.side);
   let jx = 0, jy = 0;
   if (S.shake > 0 && !calm) { const m = S.shake * S.shake * 60; jx = rand(-m, m); jy = rand(-m, m); }
-  ctx.translate(V.cx + jx, V.cy + jy); ctx.scale(V.s, V.s); ctx.lineCap = 'round';
+  ctx.translate(V.side / 2 + jx, V.side / 2 + jy); ctx.scale(V.s, V.s); ctx.lineCap = 'round';
 
-  drawArt(time);
+  drawArt(paper, time);
+  if (jx || jy || shaking) {
+    shaking = !!(jx || jy);
+    pattern.style.translate = shaking ? jx + 'px ' + jy + 'px' : '';
+  }
   // the rim doubles as the roundness meter
   ctx.strokeStyle = C.line; ctx.lineWidth = px(2); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.stroke();
   if (S.mode !== 'title' && S.shown > 0.004) {

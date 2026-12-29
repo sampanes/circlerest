@@ -18,12 +18,19 @@ import { update } from './game/update.js';
 import { draw } from './draw/scene.js';
 import './input.js';
 
-let last = 0;
+let last = 0, lastMode, lastWorld, lastRevision;
 function frame(now) {
   const dt = last ? Math.min(0.034, Math.max(0, (now - last) / 1000)) : 0; last = now;
   if (S.mode === 'playing') update(dt);
   else if (S.mode === 'dying') wrapUp(dt);
-  showHud(); draw(now / 1000);
+  // Menus cover a frozen game. The arena pattern rotates independently.
+  if (S.mode === 'playing' || S.mode === 'dying' || S.mode !== lastMode ||
+      S.world !== lastWorld || V.revision !== lastRevision) {
+    showHud(); draw(now / 1000);
+    lastMode = S.mode;
+    lastWorld = S.world;
+    lastRevision = V.revision;
+  }
   requestAnimationFrame(frame);
 }
 function start(data) {
