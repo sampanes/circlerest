@@ -3,10 +3,10 @@ const $ = id => document.getElementById(id);
 const game = $('game'), canvas = $('canvas'), ctx = canvas.getContext('2d');
 const well = document.querySelector('.cards .well');
 const el = {
-  milestone: $('milestone'), nextPi: $('next-pi'), continueRun: $('continue-run'), victory: $('victory'), score: $('score'), best: $('best'), pause: $('pause'), sound: $('sound'), ladder: [...$('ladder').children], toast: $('toast'),
+  milestone: $('milestone'), nextPi: $('next-pi'), continueRun: $('continue-run'), victory: $('victory'), score: $('score'), best: $('best'), mult: $('mult'), pause: $('pause'), sound: $('sound'), ladder: [...$('ladder').children], toast: $('toast'),
   title: $('title-card'), over: $('over-card'), paused: $('pause-card'), draft: $('draft-card'), wordmark: $('wordmark'), emblem: $('emblem'),
   play: $('play'), again: $('again'), replay: $('replay'), share: $('share'), levels: $('levels'), verdict: $('verdict'),
-  review: $('run-card'), runName: $('run-name'), runSum: $('run-sum'), runList: $('run-list'), runPlay: $('run-play'), runBack: $('run-back'), resume: $('resume'), epitaph: $('epitaph'),
+  review: $('run-card'), runName: $('run-name'), runSum: $('run-sum'), runList: $('run-list'), runPlay: $('run-play'), runBack: $('run-back'), resume: $('resume'), unroll: $('unroll'), epitaph: $('epitaph'),
   final: $('final'), finalBest: $('final-best'), finalTime: $('final-time'), ripple: $('ripple'), rippleKey: $('ripple-key'),
   sheet: $('sheet'), draftForm: $('draft-form'), draftSay: $('draft-say'), opts: [...$('opts').children],
 };

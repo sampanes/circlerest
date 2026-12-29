@@ -4,7 +4,7 @@ import { S, input } from './state.js';
 import { remember } from './storage.js';
 import { game, el } from './ui/dom.js';
 import { V, toWorld } from './ui/view.js';
-import { showSound, setMode } from './ui/hud.js';
+import { toast, showSound, setMode } from './ui/hud.js';
 import { shareRun } from './ui/share.js';
 import { showRun } from './ui/review.js';
 import { master, audioOn, tone } from './audio/synth.js';
@@ -70,6 +70,7 @@ el.levels.addEventListener('click', () => showRun(S.last, true));
 el.runPlay.addEventListener('click', () => begin(true));
 el.runBack.addEventListener('click', () => setMode('over'));
 el.resume.addEventListener('click', resume);
+el.unroll.addEventListener('click', () => { S.rolling = false; resume(); toast('You choose again at the next form.'); });
 el.opts.forEach((btn, i) => btn.addEventListener('click', () => choose(i)));
 el.pause.addEventListener('click', () => { if (S.mode === 'playing') pause(); else resume(); });
 el.sound.addEventListener('click', () => {

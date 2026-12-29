@@ -66,7 +66,7 @@ for (let lap = 1; lap <= 3; lap++) {
   choose(lap - 1);
   assert.equal(S.mode, 'victory');
   assert.equal(S.crowns, lap);
-  if (lap < 3) continueRun();
+  if (lap < 3) { continueRun(); S.next.boss = 0; }             // skip the breather between Polygons
 }
 assert.equal(S.shields, 5);
 rebuild();

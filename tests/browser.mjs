@@ -45,7 +45,7 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  await click('play');await fin(3141592);await clearBoss();
  await click('continue-run');
  ok(tag+' endless retains bonus',await ev('circlerest.S.build.counter===2&&circlerest.S.mode==="playing"'));
- await ev('circlerest.S.score=6283184');await clearBoss();await click('finish-run');await zz(100);
+ await ev('circlerest.S.next.boss=0;circlerest.S.score=6283184');await clearBoss();await click('finish-run');await zz(100);
  ok(tag+' victorious total',await mode()==='over'&&await txt('verdict')==='you win'&&await txt('best')===await txt('final'));await shot(tag+'-over.png');
  for(const id of['again','replay','levels','share'])ok(tag+' '+id+' fits the circle',await inside(id));
  await click('share');await zz(150);const sh=await ev('__s.length?__s[0].url:__c[0]');ok(tag+' shares only the link',/^https?:\/\/\S+\?arena=\d+&run=[\w-]+$/.test(sh)&&await ev('__s.length?Object.keys(__s[0]).join()==="url":true'));console.log(tag,sh.length,sh);
@@ -61,6 +61,16 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  for(const[n,u]of[['edited',bad],['cut short',url.slice(0,-6)],['wrong arena',url.replace(/arena=\d+/,'arena=5')],['junk','?arena=5&run=%3Cb%3E']]){await go(u);ok(tag+' rejects '+n+' link',await mode()=='title'&&(await txt('toast')).includes('damaged'))}
  await go('?arena=12345&run=AQAEBAqsAgUUhAcAGfAVAw-4Fx7hKYiZ0a8B');ok(tag+' links from before still open',await mode()=='review'&&(await txt('run-sum')).startsWith('12,345'),await txt('run-sum'));
  await go('');await click('play');await ev("Object.assign(circlerest.S,{meter:999,pending:0.01,form:1})");await zz(500);ok(tag+' draft fits',await mode()=='choosing'&&await inside('draft-say')&&await inside('opts'));await shot(tag+'-draft.png');
+ const dry=`Object.assign(circlerest.S.build,{moons:6,ripple:1,reach:480,orbitR:100,orbitV:7,moonR:32,counter:4,rippleCd:1.6,rippleR:620,echo:2,reflex:1,worth:2.5,halo:4,grace:3.6,slim:.7});circlerest.S.p.inv=9;circlerest.S.pending=0.01`;
+ await go('');await click('play');await ev(`Object.assign(circlerest.S,{streak:12,form:60});${dry}`);await zz(500);
+ ok(tag+' slice draft fits',await mode()=='choosing'&&await ev('circlerest.S.offers.map(o=>o.id).join()')=='pi,shield,blast'&&await inside('draft-say')&&await inside('opts'),await txt('draft-say'));await shot(tag+'-slices.png');
+ await ev('circlerest.choose(0)');await zz(200);
+ ok(tag+' multiplier shows, clear of buttons',/^\u00d71\.08 \u00b7 streak 13$/.test(await txt('mult'))&&await ev(`(()=>{const a=document.getElementById('mult').getBoundingClientRect(),b=document.querySelector('.tools').getBoundingClientRect();return a.width>0&&(a.right<=b.left||a.bottom<=b.top)})()`),await txt('mult'));await shot(tag+'-rolling.png');
+ await ev(dry);await zz(300);ok(tag+' a rolling streak takes its Slice without a draft',await mode()=='playing'&&await ev('circlerest.S.streak')==14,await txt('mult'));
+ await click('pause');ok(tag+' pause offers a way out of the roll',await mode()=='paused'&&await inside('resume')&&await inside('unroll')&&await ev('!document.getElementById("unroll").hidden'));await shot(tag+'-paused.png');
+ await click('unroll');ok(tag+' stopping the roll keeps the streak',await mode()=='playing'&&await ev('!circlerest.S.rolling&&circlerest.S.streak==14'));
+ await ev(`circlerest.S.score=1234567890`);await zz(150);ok(tag+' a huge score stays clear of the buttons',await ev(`(()=>{const a=document.getElementById('score').getBoundingClientRect(),b=document.querySelector('.tools').getBoundingClientRect();return a.right<=b.left||a.bottom<=b.top})()`),await txt('score'));await shot(tag+'-huge.png');
+ await ev(`circlerest.S.mode='dying';circlerest.S.dying=.99`);await zz(400);ok(tag+' a huge total fits the end card',await mode()=='over'&&await inside('final')&&await inside('final-best')&&await inside('final-time'),await txt('final-best'));await shot(tag+'-huge-over.png');
  await go('');await click('play');await fin(3141100);await zz(200);ok(tag+' no final stretch',!(await txt('toast')).includes('roundness counts'));await click('pause');ok(tag+' no stop button',await ev('!document.getElementById("stop")'));await click('resume');
  await ev('circlerest.S.score=3141692');await clearBoss();await click('finish-run');
  ok(tag+' best survives a lower win',await ev('circlerest.S.best>=6283184'));

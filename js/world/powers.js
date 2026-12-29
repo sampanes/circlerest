@@ -1,8 +1,9 @@
 import { shuffle, weighted } from '../lib/random.js';
+import { slice } from '../game/scaling.js';
 
 /* powers: every form carries one power, rolled from these kits and offered three at a time.
    w is how often a kit turns up; power is how strong it is, and a stronger build scores faster */
-const BASE = { moons: 0, moonR: 17, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1, power: 0 };
+const BASE = { moons: 0, moonR: 17, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1, slice: 1, power: 0 };
 const perk = (name, text, ...mods) => ({ name, text, mods });
 const pct = (R, name, text, stat, lo, hi) => { const v = Math.round(lo + R() * (hi - lo)); return { name, text: text.replace('#', Math.abs(v)), mods: [[stat, 'mul', 1 + v / 100]] }; };
 const KITS = [
@@ -25,8 +26,12 @@ const KITS = [
   { id: 'grace',   w: 0.8, power: 0, ok: b => b.grace < 3.6, make: R => pct(R, 'Second wind', '#% more safe time after a hit.', 'grace', 25, 40) },
   { id: 'slim',    w: 0.8, power: 0, ok: b => b.slim > 0.7, make: R => pct(R, 'Slippery', 'Corners must get #% closer to hit you.', 'slim', -8, -14) },
 ];
+const sliceOfPi = (form, streak = 0) => {             // multiplies everything you score for as long as you hold it; a streak is Slices taken in a row
+  const v = slice(streak);
+  return perk('Slice of pi', `All scoring +${+(v * 100).toFixed(1)}%.${streak ? '' : ' Each one in a row adds more.'}`, ['slice', 'add', v]);
+};
 const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
-  { id: 'pi',     make: form => ({ ...perk('Slice of pi', `${314 * Math.max(1, form - 2)} points, multiplied. Slices grow with you.`), bonus: 314 * Math.max(1, form - 2) }) },
+  { id: 'pi',     make: sliceOfPi },
   { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next hit for you.'), shield: 1 }) },
   { id: 'blast',  make: () => ({ ...perk('Blast', 'Clear the arena or break one boss side.'), blast: true }) },
 ];
@@ -39,7 +44,7 @@ const CODES = [...KITS, ...ENDLESS, ...rewards];               // run links stor
 const codeOf = id => CODES.findIndex(k => k.id === id);
 const strengthOf = id => CODES[codeOf(id)]?.power ?? 0;
 const nameOfCode = c => CODES[c]?.name ?? CODES[c]?.make(() => 0).name;
-function offer(b, form, R) {
+function offer(b, form, R, streak = 0) {
   const open = KITS.filter(k => k.ok(b));
   const out = form <= 3 ? shuffle(R, open.filter(k => k.core)).slice(0, 2) : [];   // early on, at least two of the three basics
   while (out.length < 3) {
@@ -48,7 +53,9 @@ function offer(b, form, R) {
     out.push(weighted(R, pool, k => k.w));
   }
   const perks = shuffle(R, out).map(k => ({ id: k.id, ...k.make(R) }));
-  for (const k of shuffle(R, [...ENDLESS])) if (perks.length < 3) perks.push({ id: k.id, ...k.make(form) });
+  const fill = shuffle(R, [...ENDLESS]), pi = ENDLESS[0];
+  if (perks.length < 3) perks.unshift({ id: pi.id, ...pi.make(form, streak) });        // once the kits run short there is always a Slice, and it is always first
+  for (const k of perks.length > 1 ? fill : ENDLESS) if (k !== pi && perks.length < 3) perks.push({ id: k.id, ...k.make(form) });   // with nothing else left: Slice, Shield, Blast, in that order
   return perks;
 }
 function buildOf(powers) {

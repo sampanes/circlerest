@@ -22,7 +22,7 @@
 
 <p class="brand">circlerest</p>
 
-<div class="score"><output id="score" aria-label="Score">0</output><span>best <b id="best">0</b></span></div>
+<div class="score"><output id="score" aria-label="Score">0</output><span>best <b id="best">0</b></span><span class="mult" id="mult"></span></div>
 <div class="tools">
   <button class="pill" id="pause" type="button" disabled>Pause</button>
   <button class="pill" id="sound" type="button" aria-pressed="true">Sound on</button>
@@ -81,6 +81,7 @@
       <h2 class="verdict">paused</h2>
       <p class="pitch">Everything with corners is holding still.</p>
       <button class="go" id="resume" type="button">Resume</button>
+      <button class="alt" id="unroll" type="button" hidden>Stop rolling Slices</button>
     </section>
   </div>
 </div>

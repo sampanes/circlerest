@@ -8,6 +8,10 @@ Purple heavies join the red swarms at 1,000,000 points. Gold elites arrive at 2,
 Every 3,141,592 points a Polygon takes over the arena. Dodge its marked charges and use moons
 or ripples to turn its octagon into a circle. Tap, click or press Space for a ripple during the fight.
 
+Once the powers run short, every new form offers a Slice of pi. Each one multiplies everything you score,
+and each one taken in a row adds more than the last, so a streak of them brings the Polygons closer and
+closer. From the third in a row they take themselves. Any other power, or any touch, ends the streak.
+
 Pick a permanent power after each boss. Finish victorious or keep rolling with the same build.
 Your highest total score counts, even if you eventually get cornered. The new scoring starts a fresh record.
 
@@ -27,6 +31,7 @@ It needs the server because browsers refuse to load ES modules from `file://`.
 
 `node tools/sim.mjs` plays the real rules with bots, dodging and standing still, and prints who wins.
 The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each power's strength is in `js/world/powers.js`. `node tools/builds.mjs` compares build strategies and skill levels.
+`node tools/pace.mjs` shows when each Polygon falls, with and without Slices of pi.
 
 ## Layout
 

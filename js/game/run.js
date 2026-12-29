@@ -7,12 +7,13 @@ import { rewards, codeOf, offer, buildOf } from '../world/powers.js';
 import { S, input } from '../state.js';
 import { remember } from '../storage.js';
 import { game, el } from '../ui/dom.js';
-import { toast, showWorld, setMode } from '../ui/hud.js';
+import { toast, showWorld, showForm, setMode } from '../ui/hud.js';
 import { forgetLink } from '../ui/share.js';
 import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
-import { earn, TARGET } from './pi.js';
+import { TARGET } from './pi.js';
+import { ROLL, BREATHER } from './scaling.js';
 import { title } from './polygon.js';
 import { note, takeReceipt, PICKED } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
@@ -27,11 +28,12 @@ function resetRun(seed) {
   S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = mulberry32(seed ^ 0x85EBCA6B);
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
-    shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null });
+    shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
+    streak: 0, rolling: false });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
-  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5, heavy: 1, gold: 0, elites: 0 };
+  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5, heavy: 1, gold: 0, elites: 0, boss: 0 };
   input.keys.clear(); input.touchId = null;
   musicReset(); showWorld(); forgetLink(seed);
   for (let i = 0; i < 4; i++) spawnBit();
@@ -67,6 +69,7 @@ export function continueRun() {
   if (S.mode !== 'victory') return;
   S.p.inv = 2;
   S.next.gold = 2;
+  S.next.boss = S.t + BREATHER;                    // however fast the score runs, the swarm comes back between Polygons
   setMode('playing'); game.focus({ preventScroll: true });
 }
 export function finishRun() {
@@ -97,11 +100,22 @@ function finish() {
   overAt = performance.now(); setMode('over');
   setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
 }
+function take(pw) {                                // a power joins the form you just reached
+  S.powers.push(pw); S.offers = null; note(PICKED + codeOf(pw.id));
+  S.streak = pw.id === 'pi' ? S.streak + 1 : 0;    // a streak is Slices and nothing else
+  S.rolling = S.streak >= ROLL;
+  if (pw.shield) S.shields += pw.shield;
+  if (pw.blast) wave(1100, 0.7, Infinity);
+  rebuild();
+}
 function openDraft() {
   const name = S.reward ? 'Polygon rounded' : formLabel(S.form);
-  S.offers = S.reward ? rewards : offer(S.build, S.form, S.perkRng);
+  S.offers = S.reward ? rewards : offer(S.build, S.form, S.perkRng, S.streak);
+  const slice = !S.reward && S.rolling && S.offers.find(o => o.id === 'pi');
+  if (slice) { take(slice); showForm(); return; }  // a rolling streak takes its Slice and the game does not stop, so no safe moment to find your feet
   el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
-  el.draftSay.textContent = S.reward ? 'Choose a permanent power.' : S.form === 3 ? 'You are the circlerest circle. Choose a circler power.' : 'Choose a power for this form.';
+  el.draftSay.textContent = S.reward ? 'Choose a permanent power.' : S.form === 3 ? 'You are the circlerest circle. Choose a circler power.'
+    : S.streak ? `Slice streak ${S.streak}. Any other power, or a touch, ends it.` : 'Choose a power for this form.';
   el.opts.forEach((btn, i) => { btn.querySelector('b').textContent = S.offers[i].name + '.'; btn.querySelector('span span').textContent = S.offers[i].text; });
   el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
   setMode('choosing');
@@ -118,18 +132,17 @@ function choose(i) {
     note(PICKED + codeOf(pw.id));
     rebuild(); remember();
     el.milestone.textContent = title(S.crowns);
-    el.nextPi.textContent = pw.name + ' earned. Next Polygon at ' + fmt((S.crowns + 1) * TARGET) + '.';
+    const next = (S.crowns + 1) * TARGET;
+    el.nextPi.textContent = pw.name + ' earned. ' + (S.score < next ? 'Next Polygon at ' + fmt(next) + '.' : 'The next Polygon is already on its way.');
     setMode('victory');
     el.continueRun.focus({ preventScroll: true });
     return;
   }
-  S.powers.push(pw); S.offers = null; note(PICKED + codeOf(pw.id));
-  if (pw.bonus) earn(pw.bonus);
-  if (pw.shield) S.shields += pw.shield;
-  if (pw.blast) wave(1100, 0.7, Infinity);
-  rebuild(); S.p.inv = Math.max(S.p.inv, 1);
+  const rolled = S.rolling;
+  take(pw); S.p.inv = Math.max(S.p.inv, 1);
   setMode('playing'); game.focus({ preventScroll: true });
-  toast(`${formLabel(S.form)}. ${pw.name}.`);
+  if (S.rolling && !rolled) toast(`Streak ${S.streak}. Slices now roll on by themselves until a corner touches you.`, 3600);
+  else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 
 export { overAt, rebuild, resetRun, begin, pause, resume, die, reward, wrapUp, openDraft, choose };

@@ -5,7 +5,7 @@ import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
 import { game, el } from './dom.js';
 
-const shown = { score: -1, best: -1, cd: -1 };
+const shown = { score: -1, best: -1, cd: -1, mult: '' };
 let toastTimer = 0;
 function toast(msg, ms = 2200) {
   el.toast.textContent = msg; el.toast.classList.add('is-on');
@@ -34,8 +34,12 @@ function showWorld() {
 }
 function showHud() {
   const sc = Math.round(S.score), best = fmt(Math.max(S.best, sc)), b = S.build;
-  if (sc !== shown.score) { shown.score = sc; el.score.textContent = fmt(sc); }
+  if (sc !== shown.score) {                        // past nine characters the digits shrink, so the score never reaches the buttons
+    const text = fmt(sc); shown.score = sc; el.score.textContent = text; el.score.style.setProperty('--fit', Math.min(1, 9 / text.length).toFixed(3));
+  }
   if (best !== shown.best) { shown.best = best; el.best.textContent = best; }
+  const mult = b.slice > 1 ? `×${b.slice.toFixed(2)}${S.streak ? ` · streak ${S.streak}` : ''}` : '';      // what Slices of pi are doing to the score
+  if (mult !== shown.mult) { shown.mult = mult; el.mult.textContent = mult; }
   const q = b.ripple || S.boss ? Math.round((1 - S.p.cd / (b.ripple ? b.rippleCd : 1.5)) * 36) / 36 : 0;
   if (q !== shown.cd) { shown.cd = q; el.ripple.style.setProperty('--cd', q); el.ripple.classList.toggle('is-ready', q >= 1); }
 }
@@ -47,6 +51,7 @@ function setMode(m) {
   el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing'; el.review.hidden = m !== 'review';
   el.pause.disabled = !(m === 'playing' || m === 'paused');
   el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
+  el.unroll.hidden = !S.rolling;
   showForm();
 }
 

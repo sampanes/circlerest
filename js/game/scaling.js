@@ -11,4 +11,12 @@ const heavy = form => past(form) && {
   hp: 3 + 2 * past(form),
 };
 
-export { swarm, boost, heavy };
+/* Slices of pi are the throttle. Scoring is held near 3,800 points a second (see pi.js), which is about 13 minutes
+   for each 3,141,592; every Slice multiplies what comes out, so a stack of them is what brings the Polygons closer.
+   What the next Slice adds depends on the streak, which is how many Slices came straight before it: 2%, climbing
+   to 8% over the first twelve, then creeping up for as long as the streak lasts. Tune with: node tools/pace.mjs */
+const slice = streak => 0.02 + 0.005 * Math.min(streak, 12) + 0.0002 * Math.max(0, streak - 12);
+const ROLL = 3;                                                // a streak this long takes its Slices without stopping the game
+const BREATHER = 30;                                           // seconds of ordinary corners between one Polygon and the next
+
+export { swarm, boost, heavy, slice, ROLL, BREATHER };

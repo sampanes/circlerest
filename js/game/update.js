@@ -21,7 +21,7 @@ function update(dt) {
   fade(dt); settle(dt);
   S.deflect = Math.max(0, S.deflect - dt);
   if (S.reward) { reward(); return; }
-  if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); return; }
+  if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); if (S.mode !== 'playing') return; }
 
   // roll
   if (input.mode === 'keys') {
@@ -57,7 +57,7 @@ function update(dt) {
     else if (bit.life <= 0) S.bits.splice(i, 1);
   }
 
-  if (!S.boss && S.pending <= 0 && S.score >= TARGET * (S.crowns + 1)) startBoss();
+  if (!S.boss && S.pending <= 0 && S.t >= S.next.boss && S.score >= TARGET * (S.crowns + 1)) startBoss();
   S.guardians = S.foes.filter(e => e.sp.kind === 'Guardian' && e.state === 'live');
   // things with corners
   let nearest = Infinity;
