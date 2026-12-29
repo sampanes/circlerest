@@ -33,7 +33,7 @@ function showWorld() {
   el.replay.textContent = `Replay arena ${w.name}`;
 }
 function showHud() {
-  const sc = Math.round(S.score), best = fmt(Math.max(S.best, sc)), b = S.build;
+  const sc = Math.round(S.score), best = fmt(Math.max(S.best, S.trial ? 0 : sc)), b = S.build;
   if (sc !== shown.score) {                        // past nine characters the digits shrink, so the score never reaches the buttons
     const text = fmt(sc); shown.score = sc; el.score.textContent = text; el.score.style.setProperty('--fit', Math.min(1, 9 / text.length).toFixed(3));
   }

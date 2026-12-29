@@ -2,7 +2,7 @@
 import { fmt, clock } from '../lib/math.js';
 import { formLabel, formTag } from '../world/forms.js';
 import { nameOfCode } from '../world/powers.js';
-import { levels, topForm, hitsTaken, isReward, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
+import { levels, topForm, hitsTaken, isReward, replay, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
 import { title } from '../game/polygon.js';
 import { S } from '../state.js';
 import { el } from './dom.js';
@@ -21,7 +21,10 @@ function row(cells, hit) {
   li.append(...cells.map(c => { const s = document.createElement('span'); s.textContent = c; return s; }));
   return li;
 }
+let shown = null;                                  // the run on the card, for the button that plays on with its build
+const shownRun = () => shown;
 function showRun(rec, mine) {
+  shown = rec; el.runBuild.hidden = !replay(rec)?.powers.length;
   el.runName.textContent = `Arena ${S.world.name}`;
   el.runSum.textContent = summary(rec);
   el.runList.replaceChildren(
@@ -31,4 +34,4 @@ function showRun(rec, mine) {
   setMode('review'); el.runList.scrollTop = 0;
 }
 
-export { showRun };
+export { showRun, shownRun };

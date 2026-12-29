@@ -75,6 +75,19 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  ok(tag+' ending a run takes two presses',await mode()=='paused'&&/again/.test(await txt('end-run'))&&await inside('end-run'),await txt('end-run'));
  await click('end-run');await zz(100);ok(tag+' a run ended early is at rest and keeps its score',await mode()=='over'&&await txt('verdict')=='at rest'&&await ev('circlerest.S.best>=5000&&!circlerest.S.won'),await txt('verdict'));await shot(tag+'-rest.png');
  await click('levels');await zz(150);ok(tag+' its record says so',/at rest as circle\b/.test(await txt('run-sum')),await txt('run-sum'));
+ await go('');await click('play');
+ for(let n=0;n<4;n++){await ev("Object.assign(circlerest.S,{meter:0,pending:0.01,form:circlerest.S.powers.length+1});circlerest.S.p.inv=9");await zz(450);await ev('circlerest.choose(0)');await zz(60)}
+ await ev('circlerest.S.score=77000;circlerest.S.p.inv=9');const held=await ev('JSON.stringify(circlerest.S.powers.map(p=>[p.id,p.mods]))');
+ await click('pause');await click('end-run');await click('end-run');await zz(150);await click('share');await zz(150);
+ const mine=(await ev('__s.length?__s.at(-1).url:__c.at(-1)')).match(/\?arena=\S+/)[0];
+ await click('levels');await zz(150);ok(tag+' your own run offers its build',await mode()=='review'&&await inside('run-build')&&await inside('run-back')&&await ev('!document.getElementById("run-build").hidden'));await shot(tag+'-run-card.png');
+ await go(mine);ok(tag+' a sent run offers its build',await mode()=='review'&&await inside('run-build')&&await inside('run-play')&&await ev('!document.getElementById("run-build").hidden'));
+ const best0=await ev('circlerest.S.best');await click('run-build');await zz(300);
+ ok(tag+' a trial starts with that build and score',await mode()=='playing'&&await ev('circlerest.S.trial&&circlerest.S.form==4')&&await ev('JSON.stringify(circlerest.S.powers.map(p=>[p.id,p.mods]))')==held&&await ev('Math.round(circlerest.S.score)>=77000'),await txt('toast'));await shot(tag+'-trial.png');
+ await ev('circlerest.S.score=999999999;circlerest.S.p.inv=9');await zz(100);ok(tag+' a trial score is not shown as a best',await txt('best')!=await txt('score'),await txt('best'));
+ await click('pause');await click('end-run');await click('end-run');await zz(150);
+ ok(tag+' a trial never counts',await mode()=='over'&&await txt('verdict')=='trial over'&&await ev('circlerest.S.best')==best0&&await ev('document.getElementById("share").hidden&&document.getElementById("levels").hidden')&&await ev(`(JSON.parse(localStorage.getItem('circlerest.v6')||'{}').best||0)`)==best0,await txt('verdict'));await shot(tag+'-trial-over.png');
+ await click('again');ok(tag+' the next run counts again',await ev('!circlerest.S.trial&&circlerest.S.mode=="playing"'));
  await go('');await click('play');await fin(3141100);await zz(200);ok(tag+' no final stretch',!(await txt('toast')).includes('roundness counts'));await click('pause');ok(tag+' the pause card resets its end button',await txt('end-run')=='End run, keep the score');await click('resume');
  await ev('circlerest.S.score=3141692');await clearBoss();await click('finish-run');
  ok(tag+' best survives a lower win',await ev('circlerest.S.best>=6283184'));

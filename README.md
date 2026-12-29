@@ -23,7 +23,9 @@ Pick a permanent power after each boss. Finish victorious or keep rolling with t
 Your highest total score counts, even if you eventually get cornered. The new scoring starts a fresh record.
 
 Every arena grows from one seed. **Share this run** gives you a link with the arena and the whole run,
-level by level (`?arena=SEED&run=...`). A checksum catches damaged or casually edited links. It cannot
+level by level (`?arena=SEED&run=...`). Whoever opens it can press **Try this build** and play on with the
+exact build that run ended on, from where it ended; your own finished runs offer the same under Level by
+level. A trial never counts towards a best. A checksum catches damaged or casually edited links. It cannot
 stop someone who reads this source from forging one.
 
 ## Run it on your own PC

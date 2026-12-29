@@ -6,9 +6,9 @@ import { game, el } from './ui/dom.js';
 import { V, toWorld } from './ui/view.js';
 import { toast, showSound, setMode } from './ui/hud.js';
 import { shareRun } from './ui/share.js';
-import { showRun } from './ui/review.js';
+import { showRun, shownRun } from './ui/review.js';
 import { master, audioOn, tone } from './audio/synth.js';
-import { continueRun, finishRun, endRun, overAt, begin, pause, resume, choose } from './game/run.js';
+import { continueRun, finishRun, endRun, overAt, begin, tryBuild, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
 import { castRipple } from './game/rules.js';
 
@@ -69,6 +69,7 @@ el.share.addEventListener('click', shareRun);
 el.levels.addEventListener('click', () => showRun(S.last, true));
 el.runPlay.addEventListener('click', () => begin(true));
 el.runBack.addEventListener('click', () => setMode('over'));
+el.runBuild.addEventListener('click', () => tryBuild(shownRun()));
 el.resume.addEventListener('click', resume);
 el.unroll.addEventListener('click', () => { S.rolling = false; resume(); toast('You choose again at the next form.'); });
 el.endRun.addEventListener('click', () => {        // two presses, so a stray tap cannot end a long run

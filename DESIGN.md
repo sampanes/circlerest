@@ -40,6 +40,13 @@ Where the game stands, and the rules to keep when changing it.
 - Tune for a first Polygon at about 12 minutes for a player who takes Slices, the tenth by about 22 to 26,
   and bots cornered before 40. Arena seeds and builds can produce shorter or longer runs.
 - If scoring changes, raise `STORE` in `js/config.js`, so old bests are not compared with new ones.
+- **A run link can rebuild its build.** The record names each power picked, and the drafts are dealt from
+  the arena's seed, so dealing them again gives back every power with the numbers it rolled
+  (`replay` in `js/game/receipt.js`). "Try this build" plays on from where the run ended, with its score
+  and Polygons, so the corners are as they were. A trial never touches the best, cannot be shared, and
+  says so. If the way drafts are dealt changes (the kits, their order, how the dice are used), raise
+  `VERSION` and `DEALT` in `js/game/receipt.js`: older links still open, and stop offering a build
+  that would come out wrong.
 
 ## Where it stands
 
@@ -63,5 +70,6 @@ For balance: `node tools/sim.mjs 4` and `node tools/builds.mjs 20`.
 For pace: `node tools/pace.mjs` plays long runs three ways and prints when each Polygon falls,
 how often a form comes, how often a corner gets through, and when the run is cornered.
 
-Run `node tests/polygon.mjs` for the tier gates, boss sequence and rewards, and `node tests/slices.mjs`
-for Slices, streaks, rolling, shields, the cost of a touch, ending a run and the breather between Polygons.
+Run `node tests/polygon.mjs` for the tier gates, boss sequence and rewards, `node tests/slices.mjs`
+for Slices, streaks, rolling, shields, the cost of a touch, ending a run and the breather between Polygons,
+and `node tests/trial.mjs` for rebuilding a build from its record and trials that never count.

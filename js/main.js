@@ -51,6 +51,7 @@ function start(data) {
     S.reward = !!run.reward;
     S.shields = num(run.shields, 0, Number.MAX_SAFE_INTEGER);
     S.streak = Math.round(num(run.streak, 0, 1e6));
+    S.trial = !!run.trial;
     S.log = run.log || [];
     S.form = S.powers.length + (run.draft ? 1 : 0); S.topForm = Math.max(S.form, Math.round(num(run.topForm, 0, 999)));
     S.t = num(run.t, 0, 1e6); S.score = num(run.score, 0, Number.MAX_SAFE_INTEGER); S.hold = num(run.hold, 0, 1e6);
@@ -76,7 +77,7 @@ hot?.snapshot?.(() => ({
   best: S.best, sound: S.sound,
   run: ['playing', 'paused', 'choosing', 'victory'].includes(S.mode)
     ? { seed: S.world.seed, t: S.t, score: S.score, topForm: S.topForm, meter: S.meter, hold: S.hold, draft: S.form > S.powers.length,
-        relics: S.relics, reward: S.reward, shields: S.shields, streak: S.streak, log: S.log,
+        relics: S.relics, reward: S.reward, shields: S.shields, streak: S.streak, trial: S.trial, log: S.log,
         powers: S.powers.map(({ id, name, text, mods }) => ({ id, name, text, mods })) }
     : null,
 }));

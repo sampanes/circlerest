@@ -10,6 +10,6 @@ export function recall() {
     sound: now.sound ?? OLD_STORES.map(read).find(o => typeof o.sound === 'boolean')?.sound };
 }
 export function remember() {
-  const best = Math.max(S.best, Math.round(S.score), recall().best);
+  const best = Math.max(S.best, S.trial ? 0 : Math.round(S.score), recall().best);   // a trial starts from somebody's score, so it is never a best
   try { localStorage.setItem(STORE, JSON.stringify({ best, sound: S.sound })); } catch {}
 }

@@ -1,7 +1,7 @@
 /* The life of a run: begin, pause, draft a power, die, finish. */
 import { fmt, clock } from '../lib/math.js';
 import { mulberry32, newSeed } from '../lib/random.js';
-import { formLabel } from '../world/forms.js';
+import { formLabel, formOf } from '../world/forms.js';
 import { makeWorld } from '../world/world.js';
 import { rewards, codeOf, offer, buildOf } from '../world/powers.js';
 import { S, input } from '../state.js';
@@ -15,7 +15,7 @@ import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
 import { ROLL, BREATHER, toll, AEGIS } from './scaling.js';
 import { title } from './polygon.js';
-import { note, takeReceipt, PICKED } from './receipt.js';
+import { note, takeReceipt, perkDice, replay, PICKED } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
@@ -25,11 +25,11 @@ function rebuild() {
   S.peak = Math.max(S.peak, S.build.power);
 }
 function resetRun(seed) {
-  S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = mulberry32(seed ^ 0x85EBCA6B);
+  S.world = makeWorld(seed); S.rng = mulberry32(seed ^ 0x9E3779B9); S.perkRng = perkDice(seed);
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
     shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
-    streak: 0, rolling: false, quit: false });
+    streak: 0, rolling: false, quit: false, trial: false });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -43,6 +43,19 @@ function begin(sameArena) {
   if (input.mode === 'mouse') aim(input.mx, input.my);
   el.toast.classList.remove('is-on');
   setMode('playing'); game.focus({ preventScroll: true });
+}
+function tryBuild(rec) {                           // carry on with the build a recorded run ended on, from where it ended. A trial never touches the record
+  const b = replay(rec);
+  if (!b) return;
+  begin(true);
+  Object.assign(S, { trial: true, powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields,
+    form: b.powers.length, topForm: b.powers.length, t: rec.t, score: rec.score });
+  rebuild();
+  S.world.species.forEach(sp => { sp.seen = S.t >= sp.since[0] || S.form >= sp.since[1]; });   // no need to announce what this build has long since met
+  S.world.heavy.seen = S.next.purple = S.score >= 1000000;
+  if (S.score >= 2000000) S.next.elites = 4;
+  S.next.boss = S.t + 10; S.p.inv = 3; S.p.r = formOf(S.form).r;
+  showForm(); toast('A trial of this build. It does not count towards your best.', 3600);
 }
 function pause() {
   if (S.mode !== 'playing') return;
@@ -87,13 +100,15 @@ function wrapUp(dt) {
   if (S.dying >= 1) finish();
 }
 function finish() {
-  const top = S.topForm, score = Math.round(S.score), beat = score > S.best;
+  const top = S.topForm, score = Math.round(S.score), beat = !S.trial && score > S.best;
   S.last = takeReceipt();
-  S.best = Math.max(S.best, score);
+  if (!S.trial) S.best = Math.max(S.best, score);
   remember();
-  el.verdict.textContent = S.won ? 'you win' : S.quit ? 'at rest' : 'cornered';
-  el.verdict.classList.toggle('is-lost', !S.won && !S.quit);
+  el.verdict.textContent = S.trial ? 'trial over' : S.won ? 'you win' : S.quit ? 'at rest' : 'cornered';
+  el.verdict.classList.toggle('is-lost', !S.trial && !S.won && !S.quit);
+  el.share.hidden = el.levels.hidden = S.trial;    // a trial starts from someone else's score, so it is not a run to pass on
   el.epitaph.textContent =
+    S.trial ? 'A build picked up where its run ended. Trials do not count towards your best.' :
     S.crowns ? title(S.crowns) + ' · ' + S.crowns + 'π cleared' :
     top > 3 ? `You reached ${formLabel(top)}, ${top - 3} past circlerest.` :
     top === 3 ? `You were the circlerest circle for ${S.hold.toFixed(1)} seconds.` :
@@ -102,7 +117,7 @@ function finish() {
     'You stayed a plain circle. Collect roundness to grow rings.';
   el.final.textContent = fmt(score); el.finalBest.textContent = fmt(S.best) + (beat ? ' new' : '');
   el.finalTime.textContent = clock(S.t);
-  overAt = performance.now(); setMode('over');
+  el.toast.classList.remove('is-on'); overAt = performance.now(); setMode('over');
   setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
 }
 function take(pw) {                                // a power joins the form you just reached
@@ -150,4 +165,4 @@ function choose(i) {
   else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 
-export { overAt, rebuild, resetRun, begin, pause, resume, die, reward, wrapUp, openDraft, choose };
+export { overAt, rebuild, resetRun, begin, tryBuild, pause, resume, die, reward, wrapUp, openDraft, choose };

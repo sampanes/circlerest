@@ -44,6 +44,7 @@ const CODES = [...KITS, ...ENDLESS, ...rewards];               // run links stor
 const codeOf = id => CODES.findIndex(k => k.id === id);
 const strengthOf = id => CODES[codeOf(id)]?.power ?? 0;
 const nameOfCode = c => CODES[c]?.name ?? CODES[c]?.make(() => 0).name;
+const idOfCode = c => CODES[c]?.id;
 function offer(b, form, R, streak = 0) {
   const open = KITS.filter(k => k.ok(b));
   const out = form <= 3 ? shuffle(R, open.filter(k => k.core)).slice(0, 2) : [];   // early on, at least two of the three basics
@@ -65,4 +66,4 @@ function buildOf(powers) {
   return b;
 }
 
-export { BASE, codeOf, strengthOf, nameOfCode, offer, buildOf };
+export { BASE, codeOf, strengthOf, nameOfCode, idOfCode, offer, buildOf };

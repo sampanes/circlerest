@@ -1,9 +1,11 @@
 /* The record of a run, level by level, and how it packs into a link. */
-import { codeOf } from '../world/powers.js';
+import { mulberry32 } from '../lib/random.js';
+import { codeOf, idOfCode, offer, buildOf, rewards } from '../world/powers.js';
 import { S } from '../state.js';
+import { AEGIS } from './scaling.js';
 
 const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cost a form, one a shield took, one before a power was chosen; then powers
-const VERSION = 3;
+const VERSION = 3, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
 export const isReward = what => what >= PICKED + codeOf('impact');
 function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
 const takeReceipt = () => ({ seed: S.world.seed, won: S.won, quit: S.quit, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
@@ -17,6 +19,31 @@ const sameHit = (e, last) => e.what === DROPPED && last && last.what < PICKED &&
 const hitsTaken = rec => rec.log.filter((e, i) => e.what < PICKED && !sameHit(e, rec.log[i - 1])).length + (rec.won || rec.quit ? 0 : 1);
 
 const costly = log => log.filter(e => e.what === DROPPED || e.what === UNCHOSEN).length;
+
+/* A record names each power that was picked, not how strong it rolled. The drafts are dealt from the arena's seed,
+   so dealing them again in the same order gives back the very build the run ended on: every power with its numbers,
+   the permanent ones, and the shields still up. Null if the record does not fit the rules as they are now. */
+const perkDice = seed => mulberry32(seed ^ 0x85EBCA6B);
+function replay(rec) {
+  if (rec.old || rec.dated) return null;
+  const R = perkDice(rec.seed), powers = [], relics = [];
+  let shields = 0, streak = 0;
+  const mend = () => { if (shields < AEGIS * relics.filter(id => id === 'aegis').length) shields++; };   // what a new form does for an Aegis
+  for (const e of rec.log) {
+    if (e.what === ABSORBED) shields = Math.max(0, shields - 1);
+    else if (e.what === DROPPED) { powers.pop(); streak = 0; }
+    else if (e.what === UNCHOSEN) { mend(); streak = 0; }
+    else if (isReward(e.what)) { relics.push(idOfCode(e.what - PICKED)); if (relics.at(-1) === 'aegis') shields += AEGIS; }
+    else {
+      mend();
+      const held = buildOf([...powers, ...relics.map(id => rewards.find(r => r.id === id))]);
+      const pw = offer(held, powers.length + 1, R, streak).find(o => o.id === idOfCode(e.what - PICKED));
+      if (!pw) return null;
+      powers.push(pw); streak = pw.id === 'pi' ? streak + 1 : 0; shields += pw.shield || 0;
+    }
+  }
+  return { powers, relics, shields };
+}
 
 function checksum(bytes, seed) {                   // catches typos and edited numbers; it is not cryptography
   let h = seed ^ 0x811C9DC5;
@@ -48,9 +75,9 @@ function unpack(text, seed) {                      // null unless every byte add
     t += get(); score += get();
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
-    const rec = { seed, won, quit, t, score, log, old: version < 3 };
+    const rec = { seed, won, quit, t, score, log, old: version < 3, dated: version < DEALT };
     return levels(rec).every(e => e.form >= 0) ? rec : null;
   } catch { return null; }
 }
 
-export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, levels, topForm, hitsTaken, costly, pack, unpack };
+export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, levels, topForm, hitsTaken, costly, perkDice, replay, pack, unpack };
