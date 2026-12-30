@@ -84,6 +84,16 @@ there a form comes every 8 seconds and a corner touches the bot about once a min
 - Version 4 run links carry shield counts and partial repairs. Earlier links reconstruct shields
   with the original level-up rule. Evolution codes follow the existing permanent reward codes.
 
+## Future idea — Dodge near misses
+
+Today only gold marks count as dodges. Explore rewarding a player who slips past a red,
+purple or gold enemy without contact, especially when dancing around purple heavies.
+Count one dodge per close pass once the player moves clear. Lingering beside a heavy
+or passing through one while invulnerable should earn nothing.
+
+Track near misses separately first. Test how often they happen in dense swarms before
+deciding whether they should recharge Aegis or trigger Undertow.
+
 ## Checks
 
 Run `node tests/late.mjs` to check marks, repairs, evolutions and replay.
