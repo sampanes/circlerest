@@ -141,6 +141,15 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  await ev(`circlerest.S.mode='dying';circlerest.S.dying=.99`);await zz(400);ok(tag+' losing still says cornered',await txt('verdict')=='cornered');
  ok(tag+' score clear of buttons',await ev(`(()=>{document.getElementById('best').textContent=document.getElementById('score').textContent='3,141,590';const a=document.querySelector('.score').getBoundingClientRect(),b=document.querySelector('.tools').getBoundingClientRect();return a.right<=b.left||a.bottom<=b.top})()`));
  await ev(`document.documentElement.dataset.theme='light'`);await fin(500,'circlerest.S.mode="playing"');await zz(200);await shot(tag+'-light.png');
+ const same=await ev(`(async()=>{const {P}=await import('/js/draw/pictures.js'),{draw}=await import('/js/draw/scene.js'),{ctx}=await import('/js/ui/dom.js'),S=circlerest.S,W=ctx.canvas.width;
+  Object.assign(S,{mode:'playing',shake:0,hazard:null,boss:null,rise:null});S.foes.length=S.bits.length=S.waves.length=S.puffs.length=0;
+  let i=0;for(const sp of [...S.world.species,S.world.heavy,{sides:5,gold:true,heavy:true,bit:2}])for(const[state,t,hp]of[['live',0,4],['live',0,2],['rounding',.15,0]]){const a=i*2.4,r=60+i++*17;S.foes.push({sp,size:sp.size||42,x:Math.cos(a)*r,y:Math.sin(a)*r,rot:i*.7,state,t,hp,full:4})}
+  for(let j=0;j<6;j++)S.bits.push({x:-300+j*120,y:-430+j*5,r:[10,11,14,17][j%4],val:1,life:j%2?6:1.94,age:1});
+  const grab=on=>{P.on=on;const n=P.made;draw(5);return [ctx.getImageData(0,0,W,W).data,P.made-n]},[,made]=grab(true),on=P.on,[a,idle]=grab(false),[b,again]=grab(true);P.on=true;S.mode='paused';
+  let sum=0,ink=0,holes=0;for(let k=0;k<a.length;k+=4){const p=a[k+3],q=b[k+3];if(!p&&!q)continue;ink++;let d=0;for(let c=0;c<3;c++)d=Math.max(d,Math.abs(a[k+c]*p-b[k+c]*q+255*(q-p))/255);sum+=d;if(p>=200&&q<=20||q>=200&&p<=20)holes++}
+  return {on,made,idle,again,ink,mean:sum/ink,holes}})()`);
+ ok(tag+' corners and roundness are stamped from pictures made once',same.on&&same.made>0&&same.idle===0&&same.again===0,JSON.stringify(same));
+ ok(tag+' a stamped frame matches one drawn the long way',same.ink>5000&&same.mean<10&&same.holes<3,`mean ${same.mean?.toFixed(2)} of 255 over ${same.ink} drawn pixels, ${same.holes} holes`);
  ok(tag+' no errors',!errs.length,errs.join());
 }finally{c.kill()}}
 const coarseExpr="JSON.stringify(__s.length?__s[0]:__c[0])";

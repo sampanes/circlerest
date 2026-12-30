@@ -74,6 +74,7 @@ The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each po
 when each Polygon falls, how often a form comes, and when the run is cornered.
 `node tools/falls.mjs` shows what happens after a touch gets through: how long the rim takes to fill again,
 and how often a second touch lands first.
+`node tools/frames.mjs` (with the server running) times the drawing of a crowded frame.
 
 ## Layout
 

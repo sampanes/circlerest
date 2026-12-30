@@ -156,11 +156,32 @@ or passing through one while invulnerable should earn nothing.
 Track near misses separately first. Test how often they happen in dense swarms before
 deciding whether they should recharge Aegis or trigger Undertow.
 
+## Pictures
+
+- A corner and a piece of roundness are each drawn once into a picture of their own and stamped every frame
+  after that (`js/draw/pictures.js`). A stamp is far less work for the graphics chip than filling and stroking
+  an outline. A corner rounding off goes through sixteen pictures. The Polygon, a seeker shrinking away,
+  roundness still growing in, moons, ripples and puffs are drawn the long way.
+- It has to look the same. `P.on = false` draws everything the long way, and the browser check compares the
+  two. At four times magnification a stamped edge is a hair softer on a sharp screen. Nothing else differs.
+- Pictures are thrown away when the size, the colours or the arena change, and when six hundred are held.
+  A browser that cannot make one draws the long way from then on.
+- Measured with `node tools/frames.mjs` in headless Chrome on a laptop's built-in graphics, 40 corners on
+  screen: a frame's drawing went from about 5.4 ms to 1.8 ms at phone size, and from 7.6 ms to 3.0 ms in a
+  large sharp window. With 80 corners, from 7.9 ms to 3.4 ms. There are 16.7 ms in a frame at sixty a second.
+  In play on that laptop both ways kept up with the screen, so the room is for slower phones and a richer look.
+- A richer look belongs in the picture: glow, shading and texture cost nothing a frame once they are drawn
+  there. Whatever is in a picture turns with its corner, so a shadow has to be a second stamp, turned the same
+  and set to one side.
+- Open: a browser that draws its canvas on the processor stamps a little slower than it strokes (about 0.3 ms
+  a frame at phone size). The page cannot tell which kind of browser it is in.
+
 ## Checks
 
 Run `node tests/late.mjs` to check marks, repairs, evolutions and replay.
 
 With `node tools/serve.mjs` running: `node tests/browser.mjs` and `node tests/scores.mjs`.
+`node tools/frames.mjs` prints how much drawing a crowded frame takes, with pictures off and on.
 For balance: `node tools/sim.mjs 4` and `node tools/builds.mjs 20`.
 
 For pace: `node tools/pace.mjs` plays long runs three ways and prints when each Polygon falls,

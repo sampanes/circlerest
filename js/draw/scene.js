@@ -8,6 +8,7 @@ import { ring } from './shapes.js';
 import { edgeDots } from './seal.js';
 import { drawHazard, drawTimer } from './hazards.js';
 import { drawFoe, drawWarn, drawBit, drawPlayer } from './actors.js';
+import { fresh } from './pictures.js';
 
 // Rasterize the seeded geometry once. Let the compositor rotate it.
 const paper = pattern.getContext('2d');
@@ -47,7 +48,7 @@ function draw(time) {
   if (S.shake > 0 && !calm) { const m = S.shake * S.shake * 60; jx = rand(-m, m); jy = rand(-m, m); }
   ctx.translate(V.side / 2 + jx, V.side / 2 + jy); ctx.scale(V.s, V.s); ctx.lineCap = 'round';
 
-  drawArt(paper, time);
+  drawArt(paper, time); fresh();
   if (jx || jy || shaking) {
     shaking = !!(jx || jy);
     pattern.style.translate = shaking ? jx + 'px ' + jy + 'px' : '';
