@@ -5,7 +5,7 @@ import { S } from '../state.js';
 import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
-import { swarm, ROLL, toll, AEGIS } from './scaling.js';
+import { swarm, ROLL, toll } from './scaling.js';
 import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
@@ -17,16 +17,16 @@ function collect(b) {
 }
 function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
   const p = S.p;
-  if (S.shields < AEGIS * S.relics.filter(id => id === 'aegis').length) S.shields++;   // an Aegis mends itself, one shield a form
   S.form++; S.topForm = Math.max(S.topForm, S.form); S.meter = 0; S.shown = 0;
   earn(100 * S.form); p.inv = Math.max(p.inv, 1.2); S.rise = { t: 0 }; S.pending = 0.5;
   wave(S.form > 3 ? 420 : 330, 0.5, 3);
   sfx.up(); showForm();
 }
-function castRipple() {
+function castRipple(automatic = false) {
   const p = S.p, b = S.build;
   if (S.mode !== 'playing' || (!b.ripple && !S.boss) || p.cd > 0) return;
   wave(b.ripple ? b.rippleR : 500, 0.5); p.cd = b.ripple ? b.rippleCd : 1.5; sfx.ripple();
+  if (automatic !== true && b.gravity) S.waves.at(-1).gravity = b.gravity;
   for (let i = 1; i <= b.echo; i++) S.echoes.push(0.3 * i);
 }
 function roundOff(e) {
@@ -40,6 +40,7 @@ function dropBit(e) {                              // a swarm drops no more in a
   S.bits.push({ x, y, r: 8 + 3 * val, val, life: 8, age: 1 });
 }
 function hurt() {
+  if (S.hazard) S.hazard.failed = true;
   const p = S.p;
   if (S.shields > 0) {                             // a shield takes the whole hit: forms, powers and streak all stay
     S.shields--; note(ABSORBED); p.inv = S.build.grace; S.shake = 0.2; wave(340, 0.35, 3);
@@ -63,15 +64,25 @@ function hurt() {
   sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms. ` : lost ? `Lost ${lost.name}. ` : ''}Back to ${formLabel(S.form)}.${streak}`); showForm();
 }
 function struck(e, dt) {                           // has a moon or a ripple finished this corner-haver off?
-  const reach = e.size * 0.85 + S.build.moonR;
+  const reach = e.size * 0.85;
   let hits = 0;
   if ((e.safe -= dt) > 0) return false;            // a heavy shrugs for a moment after each hit
   if (!e.sp.heavy && S.guardians.some(g => g.state === 'live' && Math.hypot(g.x - e.x, g.y - e.y) < 145)) return false;
-  if (!S.deflect && eachMoon((x, y) => Math.hypot(e.x - x, e.y - y) < reach)) {
+  if (!S.deflect && eachMoon((x, y, scale = 1) => Math.hypot(e.x - x, e.y - y) < reach + S.build.moonR * scale)) {
     hits = 1;
     if (e.sp.kind === 'Reflector') { S.deflect = 0.45; S.orbit += Math.PI / 2; }
   }
-  for (const w of S.waves) if (!w.met.has(e) && Math.hypot(e.x - w.x, e.y - w.y) < w.r + e.size * 0.5) { w.met.add(e); hits = Math.max(hits, w.hits); }
+  for (const w of S.waves) {
+    if (w.met.has(e)) continue;
+    const d = Math.hypot(e.x - w.x, e.y - w.y);
+    if (w.inward ? Math.abs(d - w.r) > e.size + 35 : d >= w.r + e.size * 0.5) continue;
+    w.met.add(e);
+    hits = Math.max(hits, w.hits);
+    if (w.inward && e !== S.boss) {
+      e.x += (w.x - e.x) * 0.18;
+      e.y += (w.y - e.y) * 0.18;
+    }
+  }
   if (!hits) return false;
   if (e.sp.heavy) hits += S.relics.filter(id => id === 'impact').length;
   if ((e.hp -= hits) <= 0) return true;

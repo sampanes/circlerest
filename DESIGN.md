@@ -23,13 +23,14 @@ Where the game stands, and the rules to keep when changing it.
   Each one multiplies everything scored, after that ceiling, for as long as it is held: 6%, climbing to 30%
   over twelve in a row, then creeping up. Never go back to a lump of points: under the ceiling it bought
   about 40 seconds in 16 minutes.
-- **A streak is Slices in a row.** Any other power ends it, and so does a touch that gets through.
-- **From the third in a row, Slices roll.** Each new form takes one with no draft, and without the safe
+- **Slices and evolutions advance the streak.** Each eighth pick offers a specialization alongside
+  score. Ordinary powers and unshielded hits end the streak.
+- **From the third in a row, Slices roll.** Between evolution picks, each new form takes one with no draft, and without the safe
   moment a draft gives, until a touch costs a form or "Stop rolling Slices" on the pause card.
 - **A Shield takes two hits, whole.** Forms, powers, Slices and streak all stay. It must be worth a pick
   against a Slice: a Slice is itself a spare form, so a one-hit Shield that also ended the streak was the
   worse choice every time. Shields show as arcs around the circle, one for each hit, and as a count
-  under the score. An Aegis gives five and mends one a form, never past five for each Aegis held.
+  under the score. An Aegis gives five and mends one per three clean gold dodges, never past five for each Aegis held.
 - **A touch costs one form, and one more for every Polygon rounded.** The newest powers go first.
 - **Past the sixth Polygon everything with corners gets 8% faster for each one, without end.** The
   older limits on speeds and numbers stop near the tenth Polygon. This is what ends a run.
@@ -74,7 +75,18 @@ there a form comes every 8 seconds and a corner touches the bot about once a min
 - The shelf keeps runs scored under older rules beside new ones, unmarked. Sort that out if scoring changes.
 - Open: stacked Impact still decides how long a Polygon fight lasts.
 
+## Gold marks
+
+- Purple heavies remain the toughest ordinary enemies. Gold elites queue attacks on entry.
+  Keep one visible mark at a time. A mark uses the same geometry for drawing and collision.
+- The player centre determines safety. The warning lasts 1.55–2.2 seconds. The strike lasts
+  0.32 seconds and can only damage once. Getting hit during a warning forfeits its repair.
+- Version 4 run links carry shield counts and partial repairs. Earlier links reconstruct shields
+  with the original level-up rule. Evolution codes follow the existing permanent reward codes.
+
 ## Checks
+
+Run `node tests/late.mjs` to check marks, repairs, evolutions and replay.
 
 With `node tools/serve.mjs` running: `node tests/browser.mjs` and `node tests/scores.mjs`.
 For balance: `node tools/sim.mjs 4` and `node tools/builds.mjs 20`.

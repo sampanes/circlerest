@@ -6,6 +6,7 @@ import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
 import { openDraft, reward } from './run.js';
 import { startBoss, moveGold, breakSide } from './polygon.js';
+import { danger, goldMark } from './hazards.js';
 import { TARGET, settle } from './pi.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
@@ -44,7 +45,10 @@ function update(dt) {
   for (let i = S.waves.length - 1; i >= 0; i--) {
     const w = S.waves[i]; w.t += dt;
     const u = Math.min(1, w.t / w.dur); w.r = w.r0 + (w.max - w.r0) * (1 - (1 - u) ** 3);
-    if (u >= 1) S.waves.splice(i, 1);
+    if (w.inward) w.r = w.max * (1 - u);
+    if (u >= 1 && w.gravity) {
+      w.inward = true; w.t = 0; w.hits = 1 + w.gravity; w.gravity = 0; w.met.clear();
+    } else if (u >= 1) S.waves.splice(i, 1);
   }
 
   // roundness
@@ -58,12 +62,19 @@ function update(dt) {
   }
 
   if (!S.boss && S.pending <= 0 && S.t >= S.next.boss && S.score >= TARGET * (S.crowns + 1)) startBoss();
+  if (danger(dt)) { hurt(); if (S.mode !== 'playing') return; }
   S.guardians = S.foes.filter(e => e.sp.kind === 'Guardian' && e.state === 'live');
   // things with corners
   let nearest = Infinity;
   for (let i = S.foes.length - 1; i >= 0; i--) {
     const e = S.foes[i], sp = e.sp;
-    if (e.state === 'warn') { if ((e.t -= dt) <= 0) e.state = 'live'; continue; }
+    if (e.state === 'warn') {
+      if ((e.t -= dt) <= 0) {
+        e.state = 'live';
+        if (sp.gold) goldMark(e);
+      }
+      continue;
+    }
     if (e.state === 'rounding') {
       e.t += dt; e.x += e.vx * dt * 0.25; e.y += e.vy * dt * 0.25;
       if (e === S.boss) {
@@ -100,7 +111,7 @@ function update(dt) {
       if (!breakSide(e)) roundOff(e);
       if (e === S.boss && e.state === 'rounding') {
         e.vx = e.vy = 0;
-        S.foes = [e];
+        S.foes = [e]; S.hazard = null;
         S.p.inv = 2;
         return;
       }
@@ -110,7 +121,7 @@ function update(dt) {
     if (gap - e.size < nearest) nearest = gap - e.size;
     if (p.inv <= 0 && gap < p.r * 0.9 * b.slim + e.size * sp.hit) { hurt(); if (S.mode !== 'playing') return; }
   }
-  if (b.reflex && nearest < p.r + 80) castRipple();
+  if (b.reflex && nearest < p.r + 80) castRipple(true);
   // seekers jostle instead of stacking
   const pack = S.foes.filter(e => e.sp.gene === 'seek' && e.state === 'live');
   for (let i = 0; i < pack.length; i++) for (let j = i + 1; j < pack.length; j++) {

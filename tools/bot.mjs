@@ -9,6 +9,7 @@ const { A } = await import('../js/config.js');
 const { resetRun, choose } = await import('../js/game/run.js');
 const { update } = await import('../js/game/update.js');
 const { castRipple } = await import('../js/game/rules.js');
+const { clearance } = await import('../js/game/hazards.js');
 const { aim } = await import('../js/game/effects.js');
 
 const DT = 1 / 60, LIMIT = 3600, wait = ms => { clock += ms; };
@@ -24,6 +25,10 @@ function steer() {                                 // look a little ahead in 16 
       v -= gap < 8 ? 20 : gap < 90 ? (90 - gap) / 40 : 0;
     }
     for (const b of S.bits) v += 60 / (60 + Math.hypot(b.x - x, b.y - y));
+    if (S.hazard) {
+      const margin = clearance(S.hazard, { x, y });
+      v += Math.min(40, margin) * (S.hazard.left < 0.55 ? 0.45 : 0.08);
+    }
     if (v > best) { best = v; bx = x; by = y; }
   }
   aim(bx, by);

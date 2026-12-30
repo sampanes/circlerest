@@ -3,6 +3,7 @@ import { A } from '../config.js';
 import { TAU } from '../lib/math.js';
 import { toast, showForm } from '../ui/hud.js';
 import { puff } from './effects.js';
+import { introduction } from './hazards.js';
 import { haste } from './scaling.js';
 
 export const titles = ['Circler Than Pi', 'Twice as Round', 'Mathematically Unreasonable'];
@@ -20,6 +21,9 @@ function gold(kind, x, y, size, sides, hp) {
 }
 export function startBoss() {
   S.foes.length = 0;
+  S.hazard = null;
+  S.next.mark = S.t + 1.25;
+  S.next.pattern = 0; S.next.goldMark = null;
   const a = Math.atan2(-S.p.y, -S.p.x);
   const hp = 5 + 2 * S.crowns;
   S.boss = gold('Polygon', 300 * Math.cos(a), 300 * Math.sin(a), 105, 8, hp);
@@ -27,18 +31,19 @@ export function startBoss() {
   S.p.inv = Math.max(S.p.inv, 2);
   S.p.cd = 0;
   showForm();
-  toast('The Polygon · Tap or press Space to ripple. Round off all six stages.', 3200);
+  toast(introduction() + (S.crowns ? '' : ' Tap or Space to ripple.'), 2400);
 }
 export function sendGold(dt) {
   if (S.score < 2000000 || (S.next.gold -= dt) > 0) return;
   if (S.foes.filter(e => e.sp.gold).length >= Math.min(5, 2 + S.crowns)) return;
   const types = ['Charger', 'Splitter', 'Reflector', 'Guardian'];
   const i = S.next.elites++ % types.length, a = S.rng() * TAU;
-  const e = gold(types[i], 440 * Math.cos(a), 440 * Math.sin(a), 42, [3, 4, 5, 6][i], 6 + S.crowns);
+  const e = gold(types[i], 440 * Math.cos(a), 440 * Math.sin(a), 42, [3, 4, 5, 6][i], 10 + Math.ceil(1.5 * S.crowns));
+  e.cooldown = 0.35;
   Object.assign(e, { state: 'warn', ang: a, t: 1.2 });
   S.next.gold = Math.max(4, 11 - S.crowns);
-  if (S.next.elites <= 4) toast(['Gold chargers dash along the dotted line.', 'Splitters burst into shards.',
-    'Reflectors knock your moons off course.', 'Guardians shield nearby reds.'][i], 2700);
+  if (S.next.elites <= 4) toast(['Dodge the gold stripe even if the charger falls.', 'Splitters mark a blast zone and burst into shards.',
+    'Reflectors mark a ring and deflect moons.', 'Guardians shield reds and mark a cross.'][i], 2700);
 }
 function volley(e, count, spread = TAU) {
   const dir = Math.atan2(S.p.y - e.y, S.p.x - e.x);

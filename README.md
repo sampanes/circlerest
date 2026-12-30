@@ -10,8 +10,19 @@ or ripples to turn its octagon into a circle. Tap, click or press Space for a ri
 
 Once the powers run short, every new form offers a Slice of pi. Each one multiplies everything you score,
 and each one taken in a row adds more than the last, so a streak of them brings the Polygons closer and
-closer. From the third in a row they take themselves. Any other power ends the streak, and so does a
-touch that gets through.
+closer. After three consecutive Slices, ordinary Slices roll automatically. Every eighth streak pick
+lets you choose between more score and an evolution. Both advance the streak. A normal power
+or an unshielded hit breaks it.
+
+- **Planetary system** gives two of your six moons satellites. Take it again to cover another pair.
+- **Implosion** brings a manually fired ripple back inward, pulling enemies and damaging them again.
+- **Undertow** fires a ring when you dodge a gold mark cleanly. Extra picks increase its damage.
+
+Watch the dashed gold areas. Get your centre clear before the gold timer fills and stay out
+until the flash ends. A blue circle marks a safe pocket. A locked attack survives its caster.
+Three clean dodges restore one missing Aegis shield. Each Aegis grants five shields.
+The first six Polygons introduce stripes, blasts, crosses, rings, safe pockets and spokes.
+Later fights cycle through these attacks faster and mix them with the boss's usual charges.
 
 A Shield takes two hits whole: forms, powers and streak all stay. The arcs around your circle are the
 hits you have left, and the count sits under the score. With no shield up, a touch costs one form, and

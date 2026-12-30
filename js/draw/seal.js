@@ -4,11 +4,11 @@
    The dots round the edge are the powers held, always in the same places; the rim fills as Slices multiply the score. */
 import { TAU } from '../lib/math.js';
 import { formOf } from '../world/forms.js';
-import { idOfCode } from '../world/powers.js';
+import { evolution, idOfCode } from '../world/powers.js';
 import { slice } from '../game/scaling.js';
 import { DROPPED, ABSORBED, PICKED, isReward } from '../game/receipt.js';
 
-const FAMILIES = [['moon', 'moon2', 'counter', 'orbit', 'spin', 'big'], ['ripple', 'quick', 'wide', 'echo', 'reflex', 'halo', 'halo2'], ['pull', 'reach', 'worth'], ['grace', 'slim']];
+const FAMILIES = [['moon', 'moon2', 'counter', 'orbit', 'spin', 'big', 'planets'], ['ripple', 'quick', 'wide', 'echo', 'reflex', 'halo', 'halo2', 'gravity'], ['pull', 'reach', 'worth'], ['grace', 'slim', 'wake']];
 const SPOTS = [];                                  // where each power's dot sits: families together, a gap between them
 { let at = 0; const all = FAMILIES.flat().length + FAMILIES.length; for (const f of FAMILIES) { for (const id of f) SPOTS.push([id, (at++ + 0.5) / all * TAU - TAU / 4]); at++; } }
 
@@ -29,7 +29,7 @@ function story(rec) {                              // the record as points on th
     else if (e.what >= PICKED) {
       const id = idOfCode(e.what - PICKED);
       kind = id === 'pi' ? 'slice' : 'power';
-      held.push([id, id === 'pi' ? slice(streak) : 0]); streak = id === 'pi' ? streak + 1 : 0;
+      held.push([id, id === 'pi' ? slice(streak) : 0]); streak = id === 'pi' || evolution(id) ? streak + 1 : 0;
     } else if (e.what === ABSORBED) kind = 'shield';
     else { if (e.what === DROPPED) held.pop(); streak = 0; }
     out.push({ t: e.t, form: held.length, kind, crowns, ids: held.map(h => h[0]), mult: held.reduce((m, h) => m + h[1], 1), score: e.score });

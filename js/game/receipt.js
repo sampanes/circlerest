@@ -1,14 +1,14 @@
 /* The record of a run, level by level, and how it packs into a link. */
 import { mulberry32 } from '../lib/random.js';
-import { codeOf, idOfCode, offer, buildOf, rewards } from '../world/powers.js';
+import { codeOf, idOfCode, evolution, specialize, offer, buildOf, rewards } from '../world/powers.js';
 import { S } from '../state.js';
 import { AEGIS } from './scaling.js';
 
 const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cost a form, one a shield took, one before a power was chosen; then powers
-const VERSION = 3, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
-export const isReward = what => what >= PICKED + codeOf('impact');
+const VERSION = 4, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
+export const isReward = what => what >= PICKED + codeOf('impact') && what <= PICKED + codeOf('aegis');
 function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
-const takeReceipt = () => ({ seed: S.world.seed, won: S.won, quit: S.quit, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
+const takeReceipt = () => ({ seed: S.world.seed, shields: S.shields, mends: S.mends, won: S.won, quit: S.quit, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
 
 function levels(rec) {                             // the log as rows, with the form each step left you on
   let form = 0;
@@ -28,7 +28,7 @@ function replay(rec) {
   if (rec.old || rec.dated) return null;
   const R = perkDice(rec.seed), powers = [], relics = [];
   let shields = 0, streak = 0;
-  const mend = () => { if (shields < AEGIS * relics.filter(id => id === 'aegis').length) shields++; };   // what a new form does for an Aegis
+  const mend = () => { if (rec.shields == null && shields < AEGIS * relics.filter(id => id === 'aegis').length) shields++; };   // legacy Aegis
   for (const e of rec.log) {
     if (e.what === ABSORBED) shields = Math.max(0, shields - 1);
     else if (e.what === DROPPED) { powers.pop(); streak = 0; }
@@ -37,12 +37,15 @@ function replay(rec) {
     else {
       mend();
       const held = buildOf([...powers, ...relics.map(id => rewards.find(r => r.id === id))]);
-      const pw = offer(held, powers.length + 1, R, streak).find(o => o.id === idOfCode(e.what - PICKED));
+      const hand = offer(held, powers.length + 1, R, streak);
+      const id = idOfCode(e.what - PICKED);
+      const pw = (evolution(id) ? specialize(hand, held, streak) : hand).find(o => o.id === id);
       if (!pw) return null;
-      powers.push(pw); streak = pw.id === 'pi' ? streak + 1 : 0; shields += pw.shield || 0;
+      powers.push(pw); streak = pw.id === 'pi' || evolution(pw.id) ? streak + 1 : 0; shields += pw.shield || 0;
     }
   }
-  return { powers, relics, shields, streak, dice: R };
+  // Old runs mended on level-up. New runs record dodge-earned shields explicitly.
+  return { powers, relics, shields: rec.shields ?? shields, mends: rec.mends ?? 0, streak, dice: R };
 }
 
 function checksum(bytes, seed) {                   // catches typos and edited numbers; it is not cryptography
@@ -52,12 +55,14 @@ function checksum(bytes, seed) {                   // catches typos and edited n
 }
 function pack(rec) {                               // small numbers in 7-bit groups, each step stored as the change since the last
   const out = [], put = n => { while (n > 127) { out.push(n % 128 + 128); n = Math.floor(n / 128); } out.push(n); };
-  put(rec.old ? 1 : VERSION); put(rec.quit ? 2 : rec.won ? 1 : 0); put(rec.log.length);
+  const version = rec.old ? 1 : rec.shields == null ? 3 : VERSION;
+  put(version); put(rec.quit ? 2 : rec.won ? 1 : 0); put(rec.log.length);
   let t = 0, score = 0;
   for (const e of [...rec.log, { t: rec.t, score: rec.score }]) {
     if ('what' in e) put(e.what);
     put(e.t - t); put(e.score - score); t = e.t; score = e.score;
   }
+  if (version >= 4) { put(rec.shields); put(rec.mends || 0); }
   put(checksum(out, rec.seed));
   return btoa(String.fromCharCode(...out)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -73,9 +78,11 @@ function unpack(text, seed) {                      // null unless every byte add
     let t = 0, score = 0;
     for (let i = 0; i < count; i++) { const what = get(); t += get(); score += get(); log.push({ what, t, score }); }
     t += get(); score += get();
+    const defense = version >= 4 ? { shields: get(), mends: get() } : {};
+    if (version >= 4 && (!Number.isSafeInteger(defense.shields) || !(defense.mends >= 0 && defense.mends < 3))) return null;
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
-    const rec = { seed, won, quit, t, score, log, old: version < 3, dated: version < DEALT };
+    const rec = { ...defense, seed, won, quit, t, score, log, old: version < 3, dated: version < DEALT };
     return levels(rec).every(e => e.form >= 0) ? rec : null;
   } catch { return null; }
 }

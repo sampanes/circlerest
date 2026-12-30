@@ -66,7 +66,7 @@ function drawPlayer(time) {
   if (b.counter) ring(p.x, p.y, p.r + b.orbitR + 52, 0.22, px(1), C.circle);
   ctx.fillStyle = C.circle;
   if (S.deflect) ctx.globalAlpha = 0.25;
-  eachMoon((x, y) => { ctx.beginPath(); ctx.arc(x, y, b.moonR, 0, TAU); ctx.fill(); });
+  eachMoon((x, y, scale = 1) => { ctx.beginPath(); ctx.arc(x, y, b.moonR * scale, 0, TAU); ctx.fill(); });
   ctx.globalAlpha = 1;
   if (b.ripple || S.boss) {                                  // ripple charge
     const ready = 1 - p.cd / (b.ripple ? b.rippleCd : 1.5);

@@ -3,7 +3,7 @@ import { fmt, clock } from '../lib/math.js';
 import { mulberry32, newSeed } from '../lib/random.js';
 import { formLabel, formOf } from '../world/forms.js';
 import { makeWorld } from '../world/world.js';
-import { rewards, codeOf, offer, buildOf } from '../world/powers.js';
+import { rewards, codeOf, evolution, specialize, offer, buildOf } from '../world/powers.js';
 import { S, input } from '../state.js';
 import { remember, keptRun, dropRun, shelve } from '../storage.js';
 import { game, el } from '../ui/dom.js';
@@ -29,11 +29,11 @@ function resetRun(seed) {
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
     shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
-    streak: 0, rolling: false, quit: false, trial: false, rival: 0 });
+    hazard: null, mends: 0, streak: 0, rolling: false, quit: false, trial: false, rival: 0 });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
-  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5, heavy: 1, gold: 0, elites: 0, boss: 0 };
+  S.next = { bit: 0.4, spawn: 0.5, waveCost: 5, heavy: 1, gold: 0, elites: 0, boss: 0, mark: 0, pattern: 0 };
   input.keys.clear(); input.touchId = null;
   musicReset(); showWorld(); forgetLink(seed);
   for (let i = 0; i < 4; i++) spawnBit();
@@ -53,13 +53,13 @@ function tryBuild(rec) {                           // carry on with the build a 
   toast('A trial of this build. It does not count towards your best.', 3600);
 }
 function pickUp(rec, b) {                          // the run just begun becomes the recorded one, at the moment it stopped
-  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields,
+  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields, mends: b.mends || 0,
     form: b.powers.length, topForm: b.powers.length, t: rec.t, score: rec.score });
   rebuild();
   S.world.species.forEach(sp => { sp.seen = S.t >= sp.since[0] || S.form >= sp.since[1]; });   // no need to announce what this build has long since met
   S.world.heavy.seen = S.next.purple = S.score >= 1000000;
   if (S.score >= 2000000) S.next.elites = 4;
-  S.next.boss = S.t + 10; S.p.inv = 3; S.p.r = formOf(S.form).r;
+  S.next.mark = S.t + 3; S.next.boss = S.t + 10; S.p.inv = 3; S.p.r = formOf(S.form).r;
   showForm();
 }
 function carryOn() {                               // the page was closed or refreshed mid-run: bring the run back, paused
@@ -91,7 +91,7 @@ function die() {
   sfx.hit(); sfx.over();
 }
 function reward() {
-  S.boss = null;
+  S.boss = S.hazard = null;
   S.foes.length = S.waves.length = S.echoes.length = 0;
   S.reward = true;
   sfx.up();
@@ -101,7 +101,7 @@ export function continueRun() {
   if (S.mode !== 'victory') return;
   S.p.inv = 2;
   S.next.gold = 2;
-  S.next.boss = S.t + BREATHER;                    // however fast the score runs, the swarm comes back between Polygons
+  S.next.mark = S.t + 2; S.next.boss = S.t + BREATHER;                    // however fast the score runs, the swarm comes back between Polygons
   setMode('playing'); game.focus({ preventScroll: true });
 }
 export function finishRun() {
@@ -141,7 +141,7 @@ function finish() {
 }
 function take(pw) {                                // a power joins the form you just reached
   S.powers.push(pw); S.offers = null; note(PICKED + codeOf(pw.id));
-  S.streak = pw.id === 'pi' ? S.streak + 1 : 0;    // a streak is Slices and nothing else
+  S.streak = pw.id === 'pi' || evolution(pw.id) ? S.streak + 1 : 0;
   S.rolling = S.streak >= ROLL;
   if (pw.shield) S.shields += pw.shield;
   if (pw.blast) wave(1100, 0.7, Infinity);
@@ -150,11 +150,14 @@ function take(pw) {                                // a power joins the form you
 function openDraft() {
   const name = S.reward ? 'Polygon rounded' : formLabel(S.form);
   S.offers = S.reward ? rewards : offer(S.build, S.form, S.perkRng, S.streak);
-  const slice = !S.reward && S.rolling && S.offers.find(o => o.id === 'pi');
+  if (!S.reward) S.offers = specialize(S.offers, S.build, S.streak);
+  const evolving = S.offers.some(o => evolution(o.id));
+  const slice = !evolving && !S.reward && S.rolling && S.offers.find(o => o.id === 'pi');
   if (slice) { take(slice); showForm(); return; }  // a rolling streak takes its Slice and the game does not stop, so no safe moment to find your feet
   el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
   el.draftSay.textContent = S.reward ? 'Choose a permanent power.' : S.form === 3 ? 'You are the circlerest circle. Choose a circler power.'
-    : S.streak ? `Slice streak ${S.streak}. Any other power, or a touch, ends it.` : 'Choose a power for this form.';
+    : evolving ? 'Evolve or score. Both keep your streak.'
+    : S.streak ? `Slice streak ${S.streak}. Keep rolling or switch powers.` : 'Choose a power for this form.';
   el.opts.forEach((btn, i) => { btn.querySelector('b').textContent = S.offers[i].name + '.'; btn.querySelector('span span').textContent = S.offers[i].text; });
   el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
   setMode('choosing');
@@ -180,7 +183,7 @@ function choose(i) {
   const rolled = S.rolling;
   take(pw); S.p.inv = Math.max(S.p.inv, 1);
   setMode('playing'); game.focus({ preventScroll: true });
-  if (S.rolling && !rolled) toast(`Streak ${S.streak}. Slices now roll on by themselves until a touch costs you a form.`, 3600);
+  if (S.rolling && !rolled) toast(`Streak ${S.streak}. Auto-Slices on. Watch for evolutions every eighth pick.`, 3600);
   else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 

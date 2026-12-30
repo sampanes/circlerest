@@ -31,7 +31,7 @@ const toll = crowns => 1 + crowns;
 const HASTE = 0.08, CALM = 6;
 const haste = crowns => 1 + HASTE * Math.max(0, crowns - CALM);
 const SHIELD = 2;                                              // hits one Shield takes
-const AEGIS = 5;                                               // shields an Aegis gives, and what each new form mends it back towards
+const AEGIS = 5;                                               // shields an Aegis gives, and its capacity for repairs from clean dodges
 
 // Tune all of these with: node tools/pace.mjs
 export { swarm, boost, heavy, slice, ROLL, BREATHER, rim, toll, haste, SHIELD, AEGIS };

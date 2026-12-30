@@ -6,6 +6,7 @@ import { ctx } from '../ui/dom.js';
 import { pattern, V, C, px } from '../ui/view.js';
 import { ring } from './shapes.js';
 import { edgeDots } from './seal.js';
+import { drawHazard, drawTimer } from './hazards.js';
 import { drawFoe, drawWarn, drawBit, drawPlayer } from './actors.js';
 
 // Rasterize the seeded geometry once. Let the compositor rotate it.
@@ -61,10 +62,11 @@ function draw(time) {
   if (S.mode !== 'seal' && S.mode !== 'shelf' && S.mode !== 'review') edgeDots(ctx, S.powers.map(pw => pw.id), A + px(11), px(1), C);   // the build so far, as its seal will show it
 
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.clip();
+  drawHazard();
   for (const b of S.bits) drawBit(b);
   for (const w of S.waves) { const u = w.t / w.dur; ring(w.x, w.y, w.r, (1 - u) * 0.9, px(4 * (1 - u) + 1.5), C.circle); ring(w.x, w.y, w.r * 0.8, (1 - u) * 0.35, px(1.5), C.circle); }
   for (const e of S.foes) drawFoe(e);
-  drawPlayer(time);
+  drawPlayer(time); drawTimer();
   for (const f of S.puffs) { const u = f.t / f.dur; ring(f.x, f.y, f.r0 + (f.r1 - f.r0) * u, 1 - u, px(2), f.tint === 'heavy' ? C.heavy : f.tint === 'pointy' ? C.pointy : C.circle); }
   for (const e of S.foes) if (e.state === 'warn') drawWarn(e, time);
   ctx.restore();

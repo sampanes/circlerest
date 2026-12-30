@@ -14,7 +14,15 @@ function wave(max, dur, hits = 1) {                // hits: how many it counts f
 }
 function eachMoon(fn) {                            // calls fn(x, y) for every moon; stops early if fn returns true
   const p = S.p, b = S.build;
-  for (let i = 0; i < b.moons; i++) { const a = S.orbit + i * TAU / b.moons, d = p.r + b.orbitR; if (fn(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return true; }
+  for (let i = 0; i < b.moons; i++) {
+    const a = S.orbit + i * TAU / b.moons, d = p.r + b.orbitR;
+    const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+    if (fn(x, y)) return true;
+    if (i < b.planets) {
+      const small = a - S.orbit * 2.5, r = b.moonR * 1.8;
+      if (fn(x + r * Math.cos(small), y + r * Math.sin(small), 0.56)) return true;
+    }
+  }
   for (let i = 0; i < b.counter; i++) { const a = -S.orbit * 0.7 + i * TAU / b.counter, d = p.r + b.orbitR + 52; if (fn(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d)) return true; }
   return false;
 }

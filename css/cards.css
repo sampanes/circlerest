@@ -50,3 +50,18 @@
 .kept{border:0;background:none;padding:0;border-radius:1em;display:grid;justify-items:center;gap:1px;font:700 clamp(11px,2.5cqw,16px)/1.25 var(--body);font-variant-numeric:tabular-nums;transition:transform .15s}
 .kept:hover{transform:scale(1.05)}
 .kept canvas{width:20.5cqw;height:20.5cqw}
+
+/* Leave room for the curved rim on short screens and long evolution names. */
+@container (max-width: 365px){
+  .card{gap:5px}
+  .card .pitch{font-size:12px;line-height:1.2}
+  .card .go{font-size:14px;padding:.65em 1.4em}
+  .card .alt{padding:3px 6px}
+  .card .pair{gap:1px 3px}
+  #draft-card{gap:4px}
+  .opts{gap:4px}
+  .opt{padding:.4em .85em;line-height:1.2}
+  .opt b{line-height:1.2}
+  #run-card .run-list{max-height:32cqh}
+  #seal-card .seal{width:42cqw}
+}

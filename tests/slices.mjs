@@ -122,13 +122,13 @@ S.t += BREATHER;
 update(DT);
 assert.ok(S.boss);
 
-// An Aegis mends itself one shield a form, and never past what it came with.
+// Leveling alone no longer restores Aegis.
 const grow = () => { S.p.inv = 1e9; S.pending = 0; S.meter = 1e9; S.bits.push({ x: S.p.x, y: S.p.y, r: 10, val: 1, life: 10, age: 1 }); update(DT); S.pending = 0; S.form--; };
 S.shields = AEGIS - 1;
 grow();
-assert.equal(S.shields, AEGIS);
+assert.equal(S.shields, AEGIS - 1);
 grow();
-assert.equal(S.shields, AEGIS);
+assert.equal(S.shields, AEGIS - 1);
 
 // With a Polygon rounded, a touch that gets through costs a form more. The record keeps a line for each form and counts one hit.
 assert.equal(toll(0), 1);

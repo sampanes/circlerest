@@ -19,3 +19,6 @@
   @container (min-width:215px){.game .ladder em{display:block}}
   .game .hint{align-self:end}
 }
+@media (max-height:610px) and (max-width:500px){
+  .game{gap:5px 10px;padding:8px 12px}
+}

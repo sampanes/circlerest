@@ -3,7 +3,7 @@ import { slice, SHIELD } from '../game/scaling.js';
 
 /* powers: every form carries one power, rolled from these kits and offered three at a time.
    w is how often a kit turns up; power is how strong it is, and a stronger build scores faster */
-const BASE = { moons: 0, moonR: 17, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1, slice: 1, power: 0 };
+const BASE = { moons: 0, moonR: 17, orbitR: 46, orbitV: 3.3, counter: 0, ripple: 0, rippleR: 320, rippleCd: 5, echo: 0, reflex: 0, reach: 50, worth: 1, halo: 0, grace: 1.8, slim: 1, planets: 0, gravity: 0, wake: 0, slice: 1, power: 0 };
 const perk = (name, text, ...mods) => ({ name, text, mods });
 const pct = (R, name, text, stat, lo, hi) => { const v = Math.round(lo + R() * (hi - lo)); return { name, text: text.replace('#', Math.abs(v)), mods: [[stat, 'mul', 1 + v / 100]] }; };
 const KITS = [
@@ -38,9 +38,24 @@ const ENDLESS = [                                  // fills the gaps once the ki
 export const rewards = [
   { id: 'impact', ...perk('Impact', 'Deal an extra hit to tough corners.') },
   { id: 'twin', ...perk('Twin moons', 'Add two outer moons forever.', ['counter', 'add', 2]) },
-  { id: 'aegis', ...perk('Aegis', 'Five shields now. Each new form brings one back.') },
+  { id: 'aegis', ...perk('Aegis', 'Five shields. Dodge three gold marks to mend one.') },
 ];
-const CODES = [...KITS, ...ENDLESS, ...rewards];               // run links store a power as its place here, so only ever add to the end of either list
+// Append only. Older links identify each choice by its position.
+const evolutions = [
+  { id: 'planets', ...perk('Planetary system', 'Two moons gain orbiting satellites.', ['planets', 'add', 2]) },
+  { id: 'gravity', ...perk('Implosion', 'Manual ripples pull back for extra damage.', ['gravity', 'add', 1]) },
+  { id: 'wake', ...perk('Undertow', 'Gold dodges fire a ring. Stacks add damage.', ['wake', 'add', 1]) },
+];
+export const evolution = id => evolutions.find(e => e.id === id);
+// Draw the usual hand first so that old seeds and later drafts stay in sync.
+export function specialize(hand, b, streak) {
+  if ((streak + 1) % 8 || hand[0].id !== 'pi') return hand;
+  const options = evolutions.filter(e => e.id === 'planets' ? b.moons >= 6 && b.planets < b.moons
+    : e.id === 'gravity' ? b.ripple : true);
+  if (options.length === 3) options.push(...options.splice(0, Math.floor(streak / 8) % 3));
+  return options.length ? [hand[0], ...options, ...hand.slice(1)].slice(0, 3) : hand;
+}
+const CODES = [...KITS, ...ENDLESS, ...rewards, ...evolutions];               // run links store a power as its place here, so only ever add to the end of either list
 const codeOf = id => CODES.findIndex(k => k.id === id);
 const strengthOf = id => CODES[codeOf(id)]?.power ?? 0;
 const nameOfCode = c => CODES[c]?.name ?? CODES[c]?.make(() => 0).name;
