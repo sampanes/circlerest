@@ -3,7 +3,7 @@ import { fmt, clock } from '../lib/math.js';
 import { mulberry32, newSeed } from '../lib/random.js';
 import { formLabel, formOf } from '../world/forms.js';
 import { makeWorld } from '../world/world.js';
-import { rewards, codeOf, evolution, specialize, offer, buildOf } from '../world/powers.js';
+import { rewards, codeOf, evolution, specialize, offer, found, buildOf } from '../world/powers.js';
 import { S, input } from '../state.js';
 import { remember, keptRun, dropRun, shelve } from '../storage.js';
 import { game, el } from '../ui/dom.js';
@@ -13,13 +13,13 @@ import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
-import { ROLL, BREATHER, toll, need, AEGIS } from './scaling.js';
+import { ROLL, BREATHER, toll, rim, AEGIS } from './scaling.js';
 import { title } from './polygon.js';
-import { note, takeReceipt, crownsOf, perkDice, replay, topForm, PICKED } from './receipt.js';
+import { note, takeReceipt, crownsOf, perkDice, replay, topForm, PICKED, BACK } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
-let overAt = 0, draftAt = 0, crownedAt = 0;
+let overAt = 0, draftAt = 0, crownedAt = 0, came = '';   // came: the power a full rim just gave back, for the next card to say
 function rebuild() {
   S.build = buildOf([...S.powers, ...S.relics.map(id => rewards.find(r => r.id === id))]);
   S.peak = Math.max(S.peak, S.build.power);
@@ -29,7 +29,8 @@ function resetRun(seed) {
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
     shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
-    hazard: null, mends: 0, streak: 0, rolling: false, quit: false, trial: false, rival: 0 });
+    hazard: null, mends: 0, streak: 0, rolling: false, lost: [], fell: false, back: null, quit: false, trial: false, rival: 0 });
+  came = '';
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -53,7 +54,7 @@ function tryBuild(rec) {                           // carry on with the build a 
   toast('A trial of this build. It does not count towards your best.', 3600);
 }
 function pickUp(rec, b) {                          // the run just begun becomes the recorded one, at the moment it stopped
-  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: crownsOf(rec), shields: b.shields, mends: b.mends || 0,
+  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: crownsOf(rec), shields: b.shields, mends: b.mends || 0, lost: b.lost, fell: b.fell,
     form: b.powers.length, topForm: Math.max(b.powers.length, topForm(rec)), t: rec.t, score: rec.score });
   rebuild();
   S.world.species.forEach(sp => { sp.seen = S.t >= sp.since[0] || S.form >= sp.since[1]; });   // no need to announce what this build has long since met
@@ -71,7 +72,7 @@ function carryOn() {                               // the page was closed or ref
     hold: num(k.hold, 1e6), peak: Math.max(S.peak, num(k.peak, 1e3)), pace: num(k.pace, 1e12) });
   if (k.draft) { S.form++; S.pending = 0.05; }     // a power was still waiting to be chosen
   if (k.reward) S.crowns++;                        // a Polygon was rounded and the choice at its card never made
-  S.topForm = Math.max(S.form, S.topForm); S.meter = num(k.meter, need(S.form, S.topForm) - 1);
+  S.topForm = Math.max(S.form, S.topForm); S.meter = num(k.meter, rim(S.form) - 1);
   el.pauseSay.textContent = 'Your run was kept. Carry on when you are ready.'; setMode('paused');
   return true;
 }
@@ -143,31 +144,62 @@ function finish() {
   el.toast.classList.remove('is-on'); overAt = performance.now(); setMode('over');
   setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
 }
-function take(pw) {                                // a power joins the form you just reached
-  S.powers.push(pw); S.offers = null; note(PICKED + codeOf(pw.id));
-  S.streak = pw.id === 'pi' || evolution(pw.id) ? S.streak + 1 : 0;
-  S.rolling = S.streak >= ROLL;
+function gain(pw) {                                // what any power does on arriving, new or won back
+  S.powers.push(pw);
   if (pw.shield) S.shields += pw.shield;
   if (pw.blast) wave(1100, 0.7, Infinity);
   rebuild();
 }
+function take(pw) {                                // a power joins the form you just reached
+  S.offers = null; note(PICKED + codeOf(pw.id));
+  S.streak = pw.id === 'pi' || evolution(pw.id) ? S.streak + 1 : 0;
+  S.rolling = S.streak >= ROLL;
+  gain(pw);
+}
+function regain({ pw, down }) {                    // a lost power comes off the pile as it was, with a form of its own. The streak stays as the touch left it
+  S.lost.splice(S.lost.length - 1 - down, 1); note(BACK + down);
+  gain(pw); S.form++; S.topForm = Math.max(S.topForm, S.form); came = pw.name;
+}
+function showDraft(name, say) {                    // the card, dealt from S.offers
+  el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
+  el.draftSay.textContent = say;
+  el.opts.forEach((btn, i) => {
+    const o = S.offers[i]; btn.hidden = !o;
+    if (o) { btn.querySelector('b').textContent = o.name + '.'; btn.querySelector('span span').textContent = o.text; }
+  });
+  el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
+  setMode('choosing');
+}
 function openDraft() {
+  if (S.fell && !S.reward) {                       // the rim filled on a form a touch got through on: one lost power comes back, and then the new one
+    const f = found(S.lost, S.build);
+    S.fell = false;
+    if (f.length > 1) {                            // more than one it could be: ask. The rest stay on the pile for another fall
+      S.back = f; S.offers = f.map(x => x.pw);
+      showDraft('Lost and found', 'Win one power back. Then choose a new one.');
+      return;
+    }
+    if (f.length) regain(f[0]);
+  }
+  const back = came && `${came} is back. Now choose a new power.`; came = '';
   const name = S.reward ? 'Polygon rounded' : formLabel(S.form);
   S.offers = S.reward ? rewards : offer(S.build, S.form, S.perkRng, S.streak);
   if (!S.reward) S.offers = specialize(S.offers, S.build, S.streak);
   const evolving = S.offers.some(o => evolution(o.id));
   const slice = !evolving && !S.reward && S.rolling && S.offers.find(o => o.id === 'pi');
   if (slice) { take(slice); showForm(); return; }  // a rolling streak takes its Slice and the game does not stop, so no safe moment to find your feet
-  el.draftForm.textContent = name; el.draftForm.style.setProperty('--fit', Math.min(1, 10 / name.length).toFixed(3));
-  el.draftSay.textContent = S.reward ? 'Choose a permanent power.' : S.form === 3 ? 'You are the circlerest circle. Choose a circler power.'
+  showDraft(name, S.reward ? 'Choose a permanent power.' : back || (S.form === 3 ? 'You are the circlerest circle. Choose a circler power.'
     : evolving ? 'Evolve or score. Both keep your streak.'
-    : S.streak ? `Slice streak ${S.streak}. Keep rolling or switch powers.` : 'Choose a power for this form.';
-  el.opts.forEach((btn, i) => { btn.querySelector('b').textContent = S.offers[i].name + '.'; btn.querySelector('span span').textContent = S.offers[i].text; });
-  el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
-  setMode('choosing');
+    : S.streak ? `Slice streak ${S.streak}. Keep rolling or switch powers.` : 'Choose a power for this form.'));
 }
 function choose(i) {
-  if (S.mode !== 'choosing' || performance.now() - draftAt < 350 || !S.offers[i]) return;
+  if (S.mode !== 'choosing' || performance.now() - draftAt < 350 || !S.offers?.[i]) return;
+  if (S.back) {                                    // one comes back; the new power is dealt straight after, on the same card
+    const f = S.back[i]; S.back = S.offers = null;
+    regain(f); setMode('playing'); openDraft();
+    if (S.mode === 'playing') game.focus({ preventScroll: true });
+    return;
+  }
   const pw = S.offers[i];
   if (S.reward) {                                  // the prize for rolling on past a Polygon
     S.reward = false;

@@ -6,7 +6,7 @@ import { TAU } from '../lib/math.js';
 import { formOf } from '../world/forms.js';
 import { evolution, idOfCode } from '../world/powers.js';
 import { slice } from '../game/scaling.js';
-import { DROPPED, ABSORBED, PICKED, isReward } from '../game/receipt.js';
+import { DROPPED, ABSORBED, PICKED, BACK, pluck, isReward } from '../game/receipt.js';
 
 const FAMILIES = [['moon', 'moon2', 'counter', 'orbit', 'spin', 'big', 'planets'], ['ripple', 'quick', 'wide', 'echo', 'reflex', 'halo', 'halo2', 'gravity'], ['pull', 'reach', 'worth'], ['grace', 'slim', 'wake']];
 const SPOTS = [];                                  // where each power's dot sits: families together, a gap between them
@@ -21,17 +21,21 @@ function edgeDots(g, ids, R, unit, C) {            // R is how far out, unit is 
   }
 }
 function story(rec) {                              // the record as points on the line, with what was held after each
-  const held = [], out = [{ t: 0, form: 0, kind: 'start', ids: [], mult: 1, score: 0 }];
+  const held = [], lost = [], out = [{ t: 0, form: 0, kind: 'start', ids: [], mult: 1, score: 0 }];
   let streak = 0, crowns = 0;
   for (const e of rec.log) {
     let kind = 'hit';
     if (isReward(e.what)) { kind = 'crown'; crowns++; }
-    else if (e.what >= PICKED) {
+    else if (e.what >= BACK) {                     // a lost power, back with what it was worth
+      const h = pluck(lost, e.what - BACK);
+      if (h) held.push(h);
+      kind = h?.[0] === 'pi' ? 'slice' : 'power';
+    } else if (e.what >= PICKED) {
       const id = idOfCode(e.what - PICKED);
       kind = id === 'pi' ? 'slice' : 'power';
       held.push([id, id === 'pi' ? slice(streak) : 0]); streak = id === 'pi' || evolution(id) ? streak + 1 : 0;
     } else if (e.what === ABSORBED) kind = 'shield';
-    else { if (e.what === DROPPED) held.pop(); streak = 0; }
+    else { if (e.what === DROPPED && held.length) lost.push(held.pop()); streak = 0; }
     out.push({ t: e.t, form: held.length, kind, crowns, ids: held.map(h => h[0]), mult: held.reduce((m, h) => m + h[1], 1), score: e.score });
   }
   if (rec.owed) out.push({ ...out.at(-1), t: rec.t, kind: 'crown', crowns: crowns + 1, score: rec.score });   // the last Polygon, when the run stopped at its card

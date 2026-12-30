@@ -48,10 +48,10 @@ const evolutions = [
 ];
 export const evolution = id => evolutions.find(e => e.id === id);
 // Draw the usual hand first so that old seeds and later drafts stay in sync.
+const grows = (e, b) => e.id === 'planets' ? b.moons >= 6 && b.planets < b.moons : e.id === 'gravity' ? !!b.ripple : true;   // what an evolution needs of a build
 export function specialize(hand, b, streak) {
   if ((streak + 1) % 8 || hand[0].id !== 'pi') return hand;
-  const options = evolutions.filter(e => e.id === 'planets' ? b.moons >= 6 && b.planets < b.moons
-    : e.id === 'gravity' ? b.ripple : true);
+  const options = evolutions.filter(e => grows(e, b));
   if (options.length === 3) options.push(...options.splice(0, Math.floor(streak / 8) % 3));
   return options.length ? [hand[0], ...options, ...hand.slice(1)].slice(0, 3) : hand;
 }
@@ -74,6 +74,18 @@ function offer(b, form, R, streak = 0) {
   for (const k of perks.length > 1 ? fill : ENDLESS) if (k !== pi && perks.length < 3) perks.push({ id: k.id, ...k.make(form) });   // with nothing else left: Slice, Shield, Blast, in that order
   return perks;
 }
+/* A touch that gets through puts the powers it takes on a pile, newest on top. These are the ones a full rim can
+   give back: the newest three the build can carry again, no two alike. A Quicker ripple is no use while the Ripple
+   itself is lost, and a kit that has since been filled another way has no room. down is how deep in the pile. */
+const fits = (id, b) => { const k = KITS.find(k => k.id === id), e = evolution(id); return k ? !!k.ok(b) : e ? grows(e, b) : true; };
+function found(lost, b) {
+  const out = [];
+  for (let i = lost.length - 1; i >= 0 && out.length < 3; i--) {
+    const pw = lost[i];
+    if (fits(pw.id, b) && !out.some(o => o.pw.id === pw.id && o.pw.text === pw.text)) out.push({ pw, down: lost.length - 1 - i });
+  }
+  return out;
+}
 function buildOf(powers) {
   const b = { ...BASE };
   for (const pw of powers) b.power += strengthOf(pw.id);
@@ -81,4 +93,4 @@ function buildOf(powers) {
   return b;
 }
 
-export { BASE, codeOf, strengthOf, nameOfCode, idOfCode, offer, buildOf };
+export { BASE, codeOf, strengthOf, nameOfCode, idOfCode, offer, found, buildOf };

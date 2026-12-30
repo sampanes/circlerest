@@ -3,7 +3,7 @@ import { fmt } from '../lib/math.js';
 import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
-import { REGAIN } from '../game/scaling.js';
+import { found } from '../world/powers.js';
 import { game, el } from './dom.js';
 import { shelf } from '../storage.js';
 
@@ -15,16 +15,16 @@ function toast(msg, ms = 2200) {
 }
 const TIPS = ['Fill the rim to get here, then choose a power.', 'Touch a corner and you drop a form, and lose its power.', 'The forms never run out.'];
 function showForm() {                              // the ladder is a window of four forms that slides as you climb
-  const first = Math.max(0, S.form - 2);
+  const first = Math.max(0, S.form - 2), back = S.fell && S.pending <= 0 ? found(S.lost, S.build) : [];   // what the next full rim can give back
   el.ladder.forEach((li, j) => {
-    const n = first + j, name = formName(n), pw = S.powers[n - 1], [b, tag, more] = li.children;
+    const n = first + j, name = formName(n), pw = S.powers[n - 1], [b, tag, more] = li.children, up = back.length ? n - S.form : 0;
     li.classList.toggle('is-done', n < S.form); li.classList.toggle('is-now', n === S.form);
     if (n === S.form) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     b.textContent = formTag(n); b.title = name;
-    const back = REGAIN < 1 && n > S.form && n <= S.topForm;   // held before and lost: the rim fills sooner on the way back
-    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : back ? 'a new power, sooner' : 'a new power';
+    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : up === 1 ? `back: ${back.length > 1 ? `1 of ${back.length}` : back[0].pw.name}` : 'a new power';   // the word that matters first: a phone cuts the end off
     more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.'
-      : back ? 'You have been this round before, so the rim fills faster.' : TIPS[Math.min(2, n - S.form - 1)];
+      : up === 1 ? (back.length > 1 ? `Fill the rim to win back one of ${back.length}.` : 'Fill the rim to win it back.')
+      : up === 2 ? 'It comes with the one you win back.' : TIPS[Math.min(2, n - S.form - 1)];
   });
   el.ripple.disabled = !((S.build.ripple || S.boss) && S.mode === 'playing');
   el.rippleKey.textContent = S.build.ripple || S.boss ? (coarse ? 'tap' : 'space') : 'locked';

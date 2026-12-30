@@ -26,7 +26,15 @@ Later fights cycle through these attacks faster and mix them with the boss's usu
 
 A Shield takes two hits whole: forms, powers and streak all stay. The arcs around your circle are the
 hits you have left, and the count sits under the score. With no shield up, a touch costs one form, and
-one more for every Polygon you have rounded. Past the sixth Polygon everything with corners also gets
+one more for every Polygon you have rounded.
+
+**A touch is not the end of that power.** Fill the rim again and one power the touch took comes back,
+exactly as it was, together with the new power you were due: two forms for the one rim. Take another touch
+before the rim fills and you still win back only one, so that is the stretch to get through clean. When there
+is more than one it could be, you choose from the newest three your build can use; the rest stay lost until
+another fall. The streak does not come back.
+
+Past the sixth Polygon everything with corners also gets
 faster each time, without end, so every run is cornered eventually. **End run** on the pause card stops
 while you are ahead and keeps the score.
 
@@ -64,7 +72,7 @@ It needs the server because browsers refuse to load ES modules from `file://`.
 The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each power's strength is in `js/world/powers.js`. `node tools/builds.mjs` compares build strategies and skill levels.
 `node tools/pace.mjs` plays long runs three ways (every Slice, Slices behind a Shield, no Slices) and shows
 when each Polygon falls, how often a form comes, and when the run is cornered.
-`node tools/falls.mjs` shows what happens after a touch gets through: how long the form takes to win back,
+`node tools/falls.mjs` shows what happens after a touch gets through: how long the rim takes to fill again,
 and how often a second touch lands first.
 
 ## Layout

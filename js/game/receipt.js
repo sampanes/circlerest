@@ -5,15 +5,25 @@ import { S } from '../state.js';
 import { AEGIS } from './scaling.js';
 
 const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cost a form, one a shield took, one before a power was chosen; then powers
-const VERSION = 4, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
+const BACK = 100;                                  // BACK + n: a lost power came back, the one n down the pile of them. Version 5 on. Powers must stop short of 97
+const VERSION = 5, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
+const pluck = (pile, down) => down < pile.length ? pile.splice(pile.length - 1 - down, 1)[0] : undefined;   // take the one that far from the top
 export const isReward = what => what >= PICKED + codeOf('impact') && what <= PICKED + codeOf('aegis');
 function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
 const takeReceipt = () => ({ seed: S.world.seed, shields: S.shields, mends: S.mends, won: S.won, quit: S.quit, owed: S.reward, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
 const crownsOf = rec => rec.log.filter(e => isReward(e.what)).length + (rec.owed ? 1 : 0);   // Polygons rounded. The last one has no prize in the log if the run stopped at its card
 
-function levels(rec) {                             // the log as rows, with the form each step left you on
+function levels(rec) {                             // the log as rows, with the form each step left you on and the power it brought
+  const held = [], lost = [];
   let form = 0;
-  return rec.log.map(e => ({ ...e, form: isReward(e.what) ? form : e.what >= PICKED ? ++form : e.what === DROPPED ? --form : form }));
+  return rec.log.map(e => {
+    let code;
+    if (e.what >= BACK) { held.push(code = pluck(lost, e.what - BACK)); form++; }
+    else if (isReward(e.what)) code = e.what - PICKED;
+    else if (e.what >= PICKED) { held.push(code = e.what - PICKED); form++; }
+    else if (e.what === DROPPED) { lost.push(held.pop()); form--; }
+    return { ...e, form, code };
+  });
 }
 const topForm = rec => levels(rec).reduce((m, e) => Math.max(m, e.form), 0);
 const sameHit = (e, last) => e.what === DROPPED && last && last.what < PICKED && last.what !== ABSORBED && last.t === e.t;   // a touch can cost several forms, and each is a line
@@ -27,26 +37,30 @@ const costly = log => log.filter(e => e.what === DROPPED || e.what === UNCHOSEN)
 const perkDice = seed => mulberry32(seed ^ 0x85EBCA6B);
 function replay(rec) {
   if (rec.old || rec.dated) return null;
-  const R = perkDice(rec.seed), powers = [], relics = [];
-  let shields = 0, streak = 0;
+  const R = perkDice(rec.seed), powers = [], relics = [], lost = [];
+  let shields = 0, streak = 0, fell = false;       // fell: a touch got through and nothing has been chosen since, so a power is still to come back
   const mend = () => { if (rec.shields == null && shields < AEGIS * relics.filter(id => id === 'aegis').length) shields++; };   // legacy Aegis
   for (const e of rec.log) {
     if (e.what === ABSORBED) shields = Math.max(0, shields - 1);
-    else if (e.what === DROPPED) { powers.pop(); streak = 0; }
-    else if (e.what === UNCHOSEN) { mend(); streak = 0; }
+    else if (e.what === DROPPED) { const pw = powers.pop(); if (pw) lost.push(pw); streak = 0; fell = true; }
+    else if (e.what === UNCHOSEN) { mend(); streak = 0; fell = true; }
     else if (isReward(e.what)) { relics.push(idOfCode(e.what - PICKED)); if (relics.at(-1) === 'aegis') shields += AEGIS; }
-    else {
+    else if (e.what >= BACK) {                     // the very power that was lost, with the numbers it rolled
+      const pw = pluck(lost, e.what - BACK);
+      if (!pw) return null;
+      powers.push(pw); shields += pw.shield || 0; fell = false;
+    } else {
       mend();
       const held = buildOf([...powers, ...relics.map(id => rewards.find(r => r.id === id))]);
       const hand = offer(held, powers.length + 1, R, streak);
       const id = idOfCode(e.what - PICKED);
       const pw = (evolution(id) ? specialize(hand, held, streak) : hand).find(o => o.id === id);
       if (!pw) return null;
-      powers.push(pw); streak = pw.id === 'pi' || evolution(pw.id) ? streak + 1 : 0; shields += pw.shield || 0;
+      powers.push(pw); streak = pw.id === 'pi' || evolution(pw.id) ? streak + 1 : 0; shields += pw.shield || 0; fell = false;
     }
   }
   // Old runs mended on level-up. New runs record dodge-earned shields explicitly.
-  return { powers, relics, shields: rec.shields ?? shields, mends: rec.mends ?? 0, streak, dice: R };
+  return { powers, relics, shields: rec.shields ?? shields, mends: rec.mends ?? 0, streak, dice: R, lost, fell };
 }
 
 function checksum(bytes, seed) {                   // catches typos and edited numbers; it is not cryptography
@@ -85,8 +99,8 @@ function unpack(text, seed) {                      // null unless every byte add
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
     const rec = { ...defense, seed, won, quit, owed, t, score, log, old: version < 3, dated: version < DEALT };
-    return levels(rec).every(e => e.form >= 0) ? rec : null;
+    return levels(rec).every(e => e.form >= 0 && (e.what < BACK || e.code >= 0)) ? rec : null;   // nothing comes back that was never lost
   } catch { return null; }
 }
 
-export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, crownsOf, levels, topForm, hitsTaken, costly, perkDice, replay, pack, unpack };
+export { DROPPED, ABSORBED, UNCHOSEN, PICKED, BACK, pluck, note, takeReceipt, crownsOf, levels, topForm, hitsTaken, costly, perkDice, replay, pack, unpack };

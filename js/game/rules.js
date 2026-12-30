@@ -1,11 +1,12 @@
 /* What happens when things touch: collect, level up, round off, get hurt. */
 import { A } from '../config.js';
 import { formLabel } from '../world/forms.js';
+import { found } from '../world/powers.js';
 import { S } from '../state.js';
 import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
-import { swarm, ROLL, toll, need } from './scaling.js';
+import { swarm, ROLL, toll, rim } from './scaling.js';
 import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
@@ -13,7 +14,7 @@ import { puff, wave, eachMoon } from './effects.js';
 function collect(b) {
   earn(10 * b.val * (1 + S.peak)); S.meter += b.val * S.build.worth;
   puff(b.x, b.y, b.r, b.r + 18, 0.25, 'circle'); sfx.bit();
-  if (S.pending <= 0 && S.meter >= need(S.form, S.topForm)) levelUp();
+  if (S.pending <= 0 && S.meter >= rim(S.form)) levelUp();
 }
 function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
   const p = S.p;
@@ -55,13 +56,17 @@ function hurt() {
   for (let i = 0; i < cost; i++) {                 // one line in the record for every form that goes
     note(S.pending > 0 ? UNCHOSEN : DROPPED);
     lost = S.pending > 0 ? null : S.powers.pop();
+    if (lost) S.lost.push(lost);                   // on the pile, newest on top
     S.pending = 0; S.form--;
   }
+  S.fell = true;                                   // fill this rim and one power off the pile comes back, with the new one. Another touch first, and it is still only one
   S.meter = 0; S.shown = 0; rebuild();
   p.inv = S.build.grace; S.shake = 0.35;
   wave(340, 0.35, 3);
   for (let i = 0; i < 3; i++) puff(p.x, p.y, p.r, p.r + 50 + i * 30, 0.35 + i * 0.08, 'pointy');
-  sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms. ` : lost ? `Lost ${lost.name}. ` : ''}Back to ${formLabel(S.form)}.${streak}`); showForm();
+  const f = found(S.lost, S.build);
+  const hope = !f.length ? '' : f.length > 1 ? ` Fill the rim to win one of ${f.length} back.` : ` Fill the rim to win ${cost === 1 && f[0].pw === lost ? 'it' : f[0].pw.name} back.`;
+  sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms.` : lost ? `Lost ${lost.name}.` : `Back to ${formLabel(S.form)}.`}${hope}${streak}`, 3200); showForm();
 }
 function struck(e, dt) {                           // has a moon or a ripple finished this corner-haver off?
   const reach = e.size * 0.85;

@@ -1,10 +1,9 @@
 // What happens after a touch gets through: how long the form takes to win back, and how often a second touch lands first.
-// This is what REGAIN in js/game/scaling.js moves. Usage: node tools/falls.mjs [runs] [minutes] [sharp|average|sloppy]
+// Usage: node tools/falls.mjs [runs] [minutes] [sharp|average|sloppy]
 // The bot takes a Shield whenever it has none and Slices otherwise, as "guarded" does in pace.mjs.
 import { S, DT, wait, steer, aim, resetRun, choose, update, castRipple } from './bot.mjs';
 import { mulberry32 } from '../js/lib/random.js';
 import { continueRun } from '../js/game/run.js';
-import { REGAIN } from '../js/game/scaling.js';
 
 const PLAN = ['moon', 'ripple', 'reflex', 'moon2', 'echo', 'counter', 'halo', 'quick', 'pull', 'worth', 'big', 'wide'];
 const SKILLS = { sharp: [6, 0], average: [15, 40], sloppy: [21, 70] };   // frames between decisions, and how far off they land, as in builds.mjs
@@ -38,7 +37,7 @@ function play(seed) {
   return { falls, lived: S.t, dead: S.mode === 'dying', crowns: S.crowns, first };
 }
 const all = Array.from({ length: runs }, (_, i) => play(1 + i)), dead = all.filter(r => r.dead), pct = (a, b) => `${Math.round(a.length / b.length * 100)}%`;
-console.log(`${skill}, ${runs} arenas of ${limit / 60} minutes, a form held before asking for ${Math.round(REGAIN * 100)}% of its rim`);
+console.log(`${skill}, ${runs} arenas of ${limit / 60} minutes`);
 console.log(`${dead.length} of ${runs} cornered${dead.length ? ` (median ${clock(mid(dead.map(r => r.lived)))})` : ''}; first Polygon at a median ${clock(mid(all.map(r => r.first)))}; ${mid(all.map(r => r.crowns))} Polygons at the median`);
 for (const [lo, hi, label] of BANDS) {
   const f = all.flatMap(r => r.falls).filter(x => x.from >= lo && x.from <= hi), clean = f.filter(x => !x.again && !x.died);

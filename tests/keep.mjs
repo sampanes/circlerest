@@ -10,6 +10,8 @@ const { story } = await import('../js/draw/seal.js');
 const { gif } = await import('../js/lib/gif.js');
 const { TARGET } = await import('../js/game/pi.js');
 const { wave } = await import('../js/game/effects.js');
+const { hurt } = await import('../js/game/rules.js');
+const { found } = await import('../js/world/powers.js');
 
 function play(seconds, stopAtDraft) {
   for (let i = 0; S.t < seconds || (stopAtDraft ? S.mode !== 'choosing' : S.mode !== 'playing' || S.pending > 0); i++) {
@@ -44,6 +46,34 @@ const left = keptRun().rec, had = shelf().length;
 begin(false);
 assert.equal(keptRun(), null); assert.equal(shelf().length, had + 1);
 assert.ok(shelf().some(r => r.seed === left.seed && r.score === left.score && r.quit));
+
+// Left after a touch got through, a run comes back still owed its lost power, and the next full rim gives it back.
+play(100); assert.ok(S.form > 2);
+S.shields = 0; hurt();
+assert.deepEqual([S.fell, S.lost.length], [true, 1]);
+remember();
+const owing = state(), pile = JSON.stringify(S.lost);
+const fill = () => { S.mode = 'playing'; S.form++; S.pending = DT / 2; S.p.inv = 5; update(DT); assert.equal(S.mode, 'choosing'); };
+const reopen = () => { resetRun(1); S.mode = 'title'; assert.ok(carryOn()); S.mode = 'playing'; for (let i = 0; i < 9 && S.mode === 'playing'; i++) { S.p.inv = 5; update(DT); } assert.equal(S.mode, 'choosing'); };
+resetRun(1); S.mode = 'title'; assert.ok(carryOn());
+assert.equal(state(), owing); assert.deepEqual([S.fell, JSON.stringify(S.lost)], [true, pile]);
+fill();
+assert.deepEqual([S.lost.length, S.fell, S.back], [0, false, null]); assert.equal(JSON.stringify([S.powers.at(-1)]), pile);
+// Left on the card that follows, the power stays won and the same new ones are dealt.
+const dealt = JSON.stringify(S.offers), regained = state(); remember();
+reopen();
+assert.equal(state(), regained); assert.deepEqual([JSON.stringify(S.offers), S.back, S.lost.length], [dealt, null, 0]);
+wait(400); choose(0);
+// Left on the card that asks which of two to take, the same card opens again, and the one not taken is still lost afterwards.
+while (found(S.lost, S.build).length < 2) { assert.ok(S.form > 1); S.shields = 0; hurt(); }
+fill();
+const asked = JSON.stringify(S.offers), piled = S.lost.length; assert.equal(S.back.length, S.offers.length); remember();
+reopen();
+assert.deepEqual([JSON.stringify(S.offers), S.back.length, S.lost.length], [asked, JSON.parse(asked).length, piled]);
+wait(400); choose(1);
+assert.deepEqual([S.mode, S.back, S.lost.length], ['choosing', null, piled - 1]);
+wait(400); choose(0);
+assert.equal(S.mode, 'playing');
 
 // Left at a Polygon's card, a run comes back to that card with the Polygon counted. Put away, it is a win.
 play(60); S.score = TARGET; S.next.boss = 0;
@@ -107,4 +137,4 @@ while (out[at] !== 0x3B) {
   count++;
 }
 assert.equal(count, 2);
-console.log('Kept runs, the shelf, seals and the GIF writer passed.');
+console.log('Kept runs, powers still to win back, the shelf, seals and the GIF writer passed.');

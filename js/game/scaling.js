@@ -25,13 +25,6 @@ const BREATHER = 30;                                           // seconds of ord
 const RIM_FROM = 20, RIM_STEP = 2, RIM_SPAN = 44;
 const rim = form => Math.min(8 + 6 * form, 32) + RIM_STEP * Math.min(RIM_SPAN, Math.max(0, form - RIM_FROM));
 
-/* A touch takes a form, its power and whatever the rim held, so the build that has to earn the form back is the
-   weaker one, and one fall invites the next. REGAIN is the share of the rim that a form held before asks for on
-   the way back; past your best the rim always asks its full price. It is a steep knob, because every form brings
-   a clearing ripple and a safe moment: see DESIGN.md, "Winning a form back", before moving it off 1, which is off. */
-const REGAIN = 1;
-const need = (form, top) => rim(form) * (form < top ? REGAIN : 1);   // roundness that fills the rim now; top is the highest form held this run
-
 /* What ends a run. A touch with no shield up costs a form more for every Polygon rounded, and from the sixth
    Polygon everything with corners speeds up for each one, without end: the older limits stop near the tenth. */
 const toll = crowns => 1 + crowns;
@@ -41,4 +34,4 @@ const SHIELD = 2;                                              // hits one Shiel
 const AEGIS = 5;                                               // shields an Aegis gives, and its capacity for repairs from clean dodges
 
 // Tune all of these with: node tools/pace.mjs
-export { swarm, boost, heavy, slice, ROLL, BREATHER, rim, need, REGAIN, toll, haste, SHIELD, AEGIS };
+export { swarm, boost, heavy, slice, ROLL, BREATHER, rim, toll, haste, SHIELD, AEGIS };

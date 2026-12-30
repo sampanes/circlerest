@@ -39,6 +39,13 @@ Where the game stands, and the rules to keep when changing it.
   worse choice every time. Shields show as arcs around the circle, one for each hit, and as a count
   under the score. An Aegis gives five and mends one per three clean gold dodges, never past five for each Aegis held.
 - **A touch costs one form, and one more for every Polygon rounded.** The newest powers go first.
+- **The rim that fills after a touch wins one lost power back, and still deals the new one.** Powers a touch
+  takes go on a pile. The next full rim gives one back with the numbers it rolled, and a form with it, so a
+  single touch before any Polygon costs what the rim held and the streak, and no more. Another touch before
+  the rim fills still wins back only one: that is the level to get through clean. When only one could come
+  back it comes unasked and the draft says so. With more, a card asks which of the newest three the build can
+  carry (`found` in `js/world/powers.js`), and the rest stay on the pile for another fall. A power won back
+  does what it did on arriving, so a Shield is two hits again, and it never brings the streak back.
 - **Past the sixth Polygon everything with corners gets 8% faster for each one, without end.** The
   older limits on speeds and numbers stop near the tenth Polygon. This is what ends a run.
 - **The player can end a run from the pause card**, in two presses, and keep the score. With a Polygon
@@ -55,6 +62,8 @@ Where the game stands, and the rules to keep when changing it.
   says so. If the way drafts are dealt changes (the kits, their order, how the dice are used), raise
   `VERSION` and `DEALT` in `js/game/receipt.js`: older links still open, and stop offering a build
   that would come out wrong.
+- A power won back is recorded as `BACK` plus how deep in the pile it lay, never as its numbers, so `replay`,
+  the run card and the seal each keep the pile as they read the record. Links carry these from version 5.
 
 - **The seal is drawn from the record alone** (`js/draw/seal.js`), so any link, new or old, has one. Time is
   the angle and forms are the distance out, on one fixed scale, so a longer run looks bigger beside a short one
@@ -70,54 +79,62 @@ Where the game stands, and the rules to keep when changing it.
 ## Where it stands
 
 Six arenas, 40 minutes each, at three levels of skill (`node tools/pace.mjs 6 40 sharp`, `average`, `sloppy`),
-measured with gold marks, Polygon patterns and evolutions in. Each line is the bot that takes a Shield whenever
-it has none and Slices otherwise.
+measured with powers won back after a touch. Each line is the bot that takes a Shield whenever it has none
+and Slices otherwise. Times are medians of all six, counting a run that never got there as never.
 
 - Sharp decides ten times a second from the exact position and speed of every corner and never misses a
   ripple. It also looks only half a second ahead, in straight lines, and ignores the warnings at the rim.
-  The kits run dry at about 8:20. Polygons at 12:23, 15:43, 17:53, the 5th at 20:19, the 10th at 25:07.
-  One of six cornered before 40:00.
-- Average decides four times a second and lands up to 40 off. The kits run dry at about 10:20.
-  Polygons at 14:54, 18:46, 21:35, the 5th at 25:17, the 10th at 31:01. Two of six cornered before 40:00.
-- Sloppy decides three times a second and lands up to 70 off. All six cornered at about 9:30 with no Polygon
-  rounded, and at about 6:20 before the rim grew: the middle of a run is what stops it, not the end.
-- Every Slice and never a Shield is slower at each skill: the 10th Polygon at 30:57 for sharp, and the 5th at
-  34:06 for average. Never a Slice: the first Polygon at about 18:20, the second at about 32:20.
-- Late on a form comes every 8 to 9 seconds, and a corner touches the bot once or twice a minute.
-- Open: a person is somewhere between average and sloppy, and those are 30 minutes apart. Nothing here says where.
-- Open: for the average bot the rim change moved the first Polygon from about 12:00 to about 15:00.
-- Open: few runs are cornered late any more. Before gold marks and evolutions, five or six of eight sharp runs
-  were cornered between 35 and 38 minutes. The cost of a touch and the speed-up past the sixth Polygon have
-  not been tuned since.
+  The kits run dry at about 7:15. Polygons at 11:50, 14:36, 16:06, the 5th at 18:27, the 10th at 23:02,
+  the 20th at 31:25. One of six cornered before 40:00.
+- Average decides four times a second and lands up to 40 off. The kits run dry at about 7:35.
+  Polygons at 11:43, 14:29, 16:26, the 5th at 19:15, the 10th at 23:29. Four of six cornered before 40:00,
+  at about 39:00 with 20 Polygons rounded.
+- Sloppy decides three times a second and lands up to 70 off. Two of six cornered at about 8:50 with no
+  Polygon rounded. Polygons at 17:42, 21:38, 24:08, the 5th at 27:25, the 10th at 34:09; the four that lived
+  had 13 at 40:00 and were not cornered.
+- Every Slice and never a Shield is slower: the 10th Polygon at 25:36 for sharp and 31:04 for average, and
+  the sloppy bot has 5 Polygons at 40:00. Never a Slice: the first Polygon at about 17:30, the second at about 32:00.
+- Late on a form comes every 8 seconds. A corner touches the bot two or three times a minute, and about one
+  touch in three gets past its shields.
+- Open: a person is somewhere between average and sloppy. Those are now six minutes apart at the first
+  Polygon, where the sloppy bot used never to reach one.
+- Open: sharp is cornered late in one run of six, average in four, the sloppy runs that live in none by 40:00.
+  The cost of a touch and the speed-up past the sixth Polygon have not been tuned since gold marks came in.
 - Open: a player who only ever takes Shields is never cornered, and gets nowhere.
 - The shelf keeps runs scored under older rules beside new ones, unmarked. Sort that out if scoring changes.
 - Open: stacked Impact still decides how long a Polygon fight lasts.
 
-## Winning a form back
+## Winning a power back
 
-A touch takes a form, its power and whatever the rim held, so the build that has to earn the form back is
-the weaker one. `REGAIN` in `js/game/scaling.js` is the share of the rim that a form held before asks for on
-the way back. Past the best form of the run the rim always asks its full price. **It is set to 1, which is off.**
+A touch used to cost the form, its power and whatever the rim held, and then the weaker build had to earn
+the form back, so one fall invited the next and a run was decided in its middle. Now the rim that fills after
+a touch gives one lost power back and deals the new one as well (the rule is above).
 
-It is a steep knob, because every form brings a clearing ripple and a safe moment. Eight arenas of 25 minutes
-(`node tools/falls.mjs 8 25 sloppy`, and `average`):
+The guarded bot, six arenas of 40 minutes, before and after:
 
-| REGAIN | sloppy bot cornered | sloppy, first Polygon | average, first Polygon | average, forms 6 to 19: another touch before the form is back |
-|---|---|---|---|---|
-| 1 (off) | 7 of 8, median 7:37 | under half reach one | 14:54 | 43% of falls |
-| 0.9 | 5 of 8, median 20:47 | under half reach one | 14:08 | 26% |
-| 0.8 | 1 of 8 | 15:27 | 13:34 | 35% |
-| 0.65 | none | 15:33 | 12:16 | 27% |
-| 0.5 | none | 14:23 | 12:28 | 12% |
+| | before | with a power won back |
+|---|---|---|
+| sloppy, cornered | 6 of 6, at about 9:30, no Polygon rounded | 2 of 6, at about 8:50 |
+| sloppy, first Polygon | never | 17:42 |
+| average, first and tenth Polygon | 14:54 and 31:01 | 11:43 and 23:29 |
+| average, cornered by 40:00 | 2 of 6 | 4 of 6, at about 39:00 |
+| sharp, first and tenth Polygon | 12:23 and 25:07 | 11:50 and 23:02 |
+| sharp, cornered by 40:00 | 1 of 6 | 1 of 6 |
 
-- Off, one fall invites the next: between forms 6 and 19 the average bot takes a second touch before the
-  form is back in 43% of its falls, and winning a form back takes a median 16 seconds.
-- Ten percent off nearly triples how long the sloppy bot lasts and leaves the average bot's pace where it
-  was. Twenty percent off and the sloppy bot is hardly ever cornered in 25 minutes.
-- The percentages move by about ten points between one set of eight arenas and the next. The cornered
-  counts are steadier.
-- Open: whether to turn it on. 0.9 is the place to start. With it on, the ladder says "a new power, sooner"
-  under a form that was held before.
+- It helps most where the game was hardest on a player. Sharp hardly moves, average keeps the pace sharp
+  used to keep, and sloppy reaches the Polygons at all.
+- The level after a touch is still the one to get through. Between forms 6 and 19 the sloppy bot takes
+  another touch before the rim fills in 54% of its falls, and 6% of them end the run; for the average bot
+  it is 27%, and none end the run (`node tools/falls.mjs 8 25 sloppy`, and `average`).
+- What ends a run is still the cost of a touch after Polygons and the speed-up past the sixth. A touch that
+  takes three forms wins back one power.
+- Tried first and dropped: a rim that asks for less on the way back to a form already held. Ten percent off
+  nearly tripled how long the sloppy bot lasted and twenty made it hard to corner at all, and neither gave
+  back the power that was lost.
+- Open: whether a person finds this too forgiving. Bots cannot say. If so, the levers from gentle to blunt:
+  a second touch before the rim fills forfeits the power; the rim that wins one back deals no new power;
+  nothing comes back once a Polygon is rounded.
+- Open: nothing on the arena itself says a power is waiting. The toast says it once and the ladder keeps saying it.
 
 ## Gold marks
 
@@ -127,6 +144,7 @@ It is a steep knob, because every form brings a clearing ripple and a safe momen
   0.32 seconds and can only damage once. Getting hit during a warning forfeits its repair.
 - Version 4 run links carry shield counts and partial repairs. Earlier links reconstruct shields
   with the original level-up rule. Evolution codes follow the existing permanent reward codes.
+  Version 5 adds powers won back.
 
 ## Future idea — Dodge near misses
 
@@ -151,7 +169,7 @@ how often a form comes, how often a corner gets through, and when the run is cor
 often another touch lands first.
 
 Run `node tests/polygon.mjs` for the tier gates, boss sequence, the choice before each prize and a win at
-the card, `node tests/slices.mjs` for Slices, streaks, rolling, shields, the cost of a touch, winning a form
+the card, `node tests/slices.mjs` for Slices, streaks, rolling, shields, the cost of a touch, winning a power
 back, ending a run and the breather between Polygons, `node tests/trial.mjs` for rebuilding a build from its
-record and trials that never count, and `node tests/keep.mjs` for runs left open (also at a Polygon's card),
-the shelf, seals and the GIF writer.
+record, powers won back included, and trials that never count, and `node tests/keep.mjs` for runs left open
+(also at a Polygon's card, and with a power still to win back), the shelf, seals and the GIF writer.

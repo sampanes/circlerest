@@ -18,7 +18,7 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  const shot=async n=>fs.writeFileSync(D+n,Buffer.from((await s('Page.captureScreenshot')).result.data,'base64'));
 
  const txt=id=>ev(`document.getElementById('${id}').textContent`),click=id=>ev(`document.getElementById('${id}').click()`),mode=()=>ev('circlerest.S.mode');
- const LOG=`(()=>{const L=[];let t=0,sc=0;for(let i=0;i<34;i++){t+=17+i;sc+=9000+i*3100;L.push({what:i%9==7?0:i%11==10?1:3+i%21,t,score:sc})}return L})()`;
+ const LOG=`(()=>{const L=[];let t=0,sc=0;for(let i=0;i<34;i++){t+=17+i;sc+=9000+i*3100;L.push({what:i%9==7?0:i%9==8?100:i%11==10?1:3+i%21,t,score:sc})}return L})()`;
  const fin=async(score,extra='')=>{await ev(`Object.assign(circlerest.S,{t:1202.5,score:${score},topForm:24,form:20,log:${LOG}});circlerest.S.p.inv=9;${extra}`)};
  const inside=id=>ev(`(()=>{const b=document.getElementById('${id}').getBoundingClientRect(),c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2,cx=c.x+R,cy=c.y+R;return [[b.left,b.top],[b.right,b.top],[b.left,b.bottom],[b.right,b.bottom]].every(p=>Math.hypot(p[0]-cx,p[1]-cy)<=R+2)})()`);
  await go('');
@@ -45,7 +45,7 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  const clearOf=sel=>ev(`(()=>{const b=document.getElementById('toast').getBoundingClientRect(),o=document.querySelector('${sel}').getBoundingClientRect();return b.right<=o.left||b.left>=o.right||b.bottom<=o.top||b.top>=o.bottom})()`);
  const offArena=()=>ev(`(()=>{const b=document.getElementById('toast').getBoundingClientRect(),c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2-8,cx=c.x+c.width/2,cy=c.y+c.height/2,nx=Math.max(b.left,Math.min(cx,b.right)),ny=Math.max(b.top,Math.min(cy,b.bottom));return b.width>40&&Math.hypot(nx-cx,ny-cy)>=R&&b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&getComputedStyle(document.getElementById('toast')).opacity>.5})()`);
  await click('play');await ev('circlerest.S.p.inv=9');
- for(const m of['New corners: Darters.','Streak 3. Auto-Slices on. Watch for evolutions every eighth pick.']){
+ for(const m of['New corners: Darters.','Streak 3. Auto-Slices on. Watch for evolutions every eighth pick.','Lost Richer roundness. Fill the rim to win one of 3 back. Streak of 14 over.']){
    await ev(`import('/js/ui/hud.js').then(h=>h.toast(${JSON.stringify(m)},9000))`);await zz(400);
    ok(tag+' the toast stays off the arena and the buttons',await offArena()&&await clearOf('.tools')&&await clearOf('#ripple'),m.length+' letters');
    if(m.length<30)await shot(tag+'-toast.png');else await shot(tag+'-toast-long.png');}
@@ -61,7 +61,7 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  for(const id of['again','replay','levels','share'])ok(tag+' '+id+' fits the circle',await inside(id));
  await click('share');await zz(150);const sh=await ev('__s.length?__s[0].url:__c[0]');ok(tag+' shares only the link',/^https?:\/\/\S+\?arena=\d+&run=[\w-]+$/.test(sh)&&await ev('__s.length?Object.keys(__s[0]).join()==="url":true'));console.log(tag,sh.length,sh);
  const url=sh.match(/\?arena=\S+/)[0];
- await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==36);ok(tag+' a win at the card counts that Polygon',(await txt('run-sum')).includes('Twice as Round'),await txt('run-sum'));const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
+ await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==36);ok(tag+' a win at the card counts that Polygon',(await txt('run-sum')).includes('Twice as Round'),await txt('run-sum'));const list=await ev('document.getElementById("run-list").innerText');ok(tag+' the list says which powers were won back',(list.match(/, won back/g)||[]).length==3);await shot(tag+'-levels.png');
  for(const id of['run-name','run-play','run-back'])ok(tag+' '+id+' fits',await inside(id));
  ok(tag+' list scrolls',await ev('(()=>{const l=document.getElementById("run-list");l.scrollTop=99;return l.scrollTop>0&&l.scrollWidth<=l.clientWidth})()'));
  await click('run-back');ok(tag+' back',await mode()=='over');
@@ -72,6 +72,18 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  for(const[n,u]of[['edited',bad],['cut short',url.slice(0,-6)],['wrong arena',url.replace(/arena=\d+/,'arena=5')],['junk','?arena=5&run=%3Cb%3E']]){await go(u);ok(tag+' rejects '+n+' link',await mode()=='title'&&(await txt('toast')).includes('damaged'))}
  await go('?arena=12345&run=AQAEBAqsAgUUhAcAGfAVAw-4Fx7hKYiZ0a8B');ok(tag+' links from before still open',await mode()=='review'&&(await txt('run-sum')).startsWith('12,345'),await txt('run-sum'));
  await go('');await click('play');await ev("Object.assign(circlerest.S,{meter:999,pending:0.01,form:1})");await zz(500);ok(tag+' draft fits',await mode()=='choosing'&&await inside('draft-say')&&await inside('opts'));await shot(tag+'-draft.png');
+ // a touch gets through twice: what the toast and the ladder promise, the card that gives one power back, and the card after it
+ const HELD=`[{id:'moon',name:'Moon',text:'A moon circles you and rounds off corners.',mods:[['moons','add',1]]},{id:'pull',name:'Pull',text:'Roundness flies to you from far off.',mods:[['reach','set',240]]},{id:'worth',name:'Richer roundness',text:'The rim fills 35% faster.',mods:[['worth','mul',1.35]]}]`;
+ await go('');await click('play');
+ await ev(`(async()=>{const{hurt}=await import('/js/game/rules.js'),{rebuild}=await import('/js/game/run.js'),{S}=circlerest;S.powers=${HELD};S.form=3;rebuild();hurt();hurt();S.p.inv=9})()`);await zz(400);
+ ok(tag+' a touch says what a full rim wins back, off the arena',(await txt('toast')).includes('Fill the rim to win one of 2 back')&&await offArena()&&await clearOf('.tools')&&await clearOf('#ripple'),await txt('toast'));
+ ok(tag+' the ladder shows it on the next form',(await ev('document.getElementById("ladder").children[2].children[1].textContent'))=='back: 1 of 2'&&await ev('circlerest.S.form==1&&circlerest.S.fell&&circlerest.S.lost.length==2'),await ev('document.getElementById("ladder").innerText'));await shot(tag+'-fell.png');
+ await ev('circlerest.S.form++;circlerest.S.pending=0.01');await zz(500);
+ ok(tag+' the card to win one back fits, with a button for each',await mode()=='choosing'&&await txt('draft-form')=='Lost and found'&&await inside('draft-form')&&await inside('draft-say')&&await inside('opts')&&await ev('[...document.querySelectorAll("#opts .opt")].map(b=>b.hidden?"":b.querySelector("b").textContent).join()')=='Pull.,Richer roundness.,',await txt('draft-say'));await shot(tag+'-found.png');
+ await ev('circlerest.choose(0)');await zz(100);
+ ok(tag+' then the new power, on a card that says what came back',await mode()=='choosing'&&(await txt('draft-say'))=='Pull is back. Now choose a new power.'&&await inside('draft-form')&&await inside('draft-say')&&await inside('opts')&&await ev('document.querySelectorAll("#opts .opt:not([hidden])").length')==3&&await ev('circlerest.S.powers.length==2&&circlerest.S.form==3&&circlerest.S.lost.length==1'),await txt('draft-say'));await shot(tag+'-found-next.png');
+ await ev('circlerest.choose(0)');ok(tag+' a press meant for the first card picks nothing on the second',await mode()=='choosing');
+ await zz(400);await ev('circlerest.choose(0)');ok(tag+' two forms for the one rim',await mode()=='playing'&&await ev('circlerest.S.powers.length==3&&circlerest.S.form==3&&!circlerest.S.fell&&circlerest.S.lost.length==1'));
  const dry=`Object.assign(circlerest.S.build,{moons:6,ripple:1,reach:480,orbitR:100,orbitV:7,moonR:32,counter:4,rippleCd:1.6,rippleR:620,echo:2,reflex:1,worth:2.5,halo:4,grace:3.6,slim:.7});circlerest.S.p.inv=9;circlerest.S.pending=0.01`;
  await go('');await click('play');await ev(`Object.assign(circlerest.S,{streak:12,form:60,shields:12});${dry}`);await zz(500);
  ok(tag+' slice draft fits',await mode()=='choosing'&&await ev('circlerest.S.offers.map(o=>o.id).join()')=='pi,shield,blast'&&await inside('draft-say')&&await inside('opts'),await txt('draft-say'));await shot(tag+'-slices.png');

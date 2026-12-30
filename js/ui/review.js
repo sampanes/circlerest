@@ -2,7 +2,7 @@
 import { fmt, clock } from '../lib/math.js';
 import { formLabel, formTag } from '../world/forms.js';
 import { nameOfCode } from '../world/powers.js';
-import { levels, topForm, hitsTaken, crownsOf, isReward, replay, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
+import { levels, topForm, hitsTaken, crownsOf, isReward, replay, DROPPED, ABSORBED, PICKED, BACK } from '../game/receipt.js';
 import { title } from '../game/polygon.js';
 import { S } from '../state.js';
 import { el } from './dom.js';
@@ -28,7 +28,7 @@ function showRun(rec, mine) {
   el.runName.textContent = `Arena ${S.world.name}`;
   el.runSum.textContent = summary(rec);
   el.runList.replaceChildren(
-    ...levels(rec).map(e => row([isReward(e.what) ? 'π bonus' : formTag(e.form), e.what >= PICKED ? nameOfCode(e.what - PICKED) ?? 'a power' : e.what === DROPPED ? 'hit, lost a form' : e.what === ABSORBED ? 'hit, shield took it' : 'hit before choosing', clock(e.t), fmt(e.score)], e.what < PICKED)),
+    ...levels(rec).map(e => row([isReward(e.what) ? 'π bonus' : formTag(e.form), e.what >= PICKED ? (nameOfCode(e.code) ?? 'a power') + (e.what >= BACK ? ', won back' : '') : e.what === DROPPED ? 'hit, lost a form' : e.what === ABSORBED ? 'hit, shield took it' : 'hit before choosing', clock(e.t), fmt(e.score)], e.what < PICKED)),
     row([rec.won ? 'pi' : rec.quit ? 'at rest' : 'cornered', '', clock(rec.t), fmt(rec.score)], !rec.won && !rec.quit));
   el.runBack.hidden = !mine;
   setMode('review'); el.runList.scrollTop = 0;
