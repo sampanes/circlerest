@@ -1,17 +1,21 @@
 // How a long run goes: when the Polygons fall, how often a form comes, how often a corner gets through, and what ends it.
-// Usage: node tools/pace.mjs [runs] [minutes]
+// Usage: node tools/pace.mjs [runs] [minutes] [sharp|average|sloppy]
 // slices: takes every Slice it is offered and never a Shield. guarded: a Shield whenever it has none left, Slices otherwise.
 // shields: never takes a Slice, so its pace is the game's pace with no multiplier.
-import { S, DT, wait, steer, resetRun, choose, update, castRipple } from './bot.mjs';
+import { S, DT, wait, steer, aim, resetRun, choose, update, castRipple } from './bot.mjs';
+import { mulberry32 } from '../js/lib/random.js';
 import { continueRun } from '../js/game/run.js';
 
 const PLAN = ['moon', 'ripple', 'reflex', 'moon2', 'echo', 'counter', 'halo', 'quick', 'pull', 'worth', 'big', 'wide'];   // the mixed build from builds.mjs
 const POLICY = { slices: () => 'pi', guarded: () => S.shields ? 'pi' : 'shield', shields: () => 'shield' };
+const SKILLS = { sharp: [6, 0], average: [15, 40], sloppy: [21, 70] };   // frames between decisions, and how far off they land, as in builds.mjs
+const skill = process.argv[4] in SKILLS ? process.argv[4] : 'sharp', [every, miss] = SKILLS[skill];
 const runs = +process.argv[2] || 6, limit = 60 * (+process.argv[3] || 30), SHOW = [1, 2, 3, 5, 10, 20];
 const clock = t => Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '-';
 const mid = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : NaN;
 function play(seed, want) {
   resetRun(seed); S.mode = 'playing';
+  const R = mulberry32(seed * 7919 + 13);
   const r = { at: [], drafts: 0, touches: 0, through: 0, ups: 0, since: null, top: 1 };
   for (let i = 0, seen = 0, hit = -9; S.t < limit; i++) {
     wait(1000 * DT);
@@ -23,7 +27,7 @@ function play(seed, want) {
       choose(S.reward ? 0 : rank.indexOf(Math.min(...rank))); continue;
     }
     if (S.mode !== 'playing') break;
-    if (i % 6 === 0) { steer(); if (S.foes.some(e => e.state === 'live' && Math.hypot(e.x - S.p.x, e.y - S.p.y) < (S.boss ? 420 : 200))) castRipple(); }
+    if (i % every === 0) { steer(); if (miss) aim(S.p.tx + (R() - 0.5) * 2 * miss, S.p.ty + (R() - 0.5) * 2 * miss); if (S.foes.some(e => e.state === 'live' && Math.hypot(e.x - S.p.x, e.y - S.p.y) < (S.boss ? 420 : 200))) castRipple(); }
     const form = S.form;
     update(DT);
     if (r.since !== null && S.form > form) r.ups++;
@@ -36,6 +40,7 @@ function play(seed, want) {
   const late = (S.t - (r.since ?? S.t)) / 60 || 1;
   return { ...r, lived: S.t, dead: S.mode !== 'playing', crowns: S.crowns, form: S.form, drafts: r.drafts / late, touches: r.touches / late, through: r.through / late, pace: late * 60 / (r.ups || 1), mult: S.build.slice };
 }
+console.log(`skill: ${skill} (a decision every ${every} frames, landing up to ${miss} off)`);
 for (const [name, want] of Object.entries(POLICY)) {
   const all = Array.from({ length: runs }, (_, i) => play(1 + i, want)), m = f => mid(all.map(f)), dead = all.filter(r => r.dead);
   console.log(`${name}: Polygons rounded at a median ` + SHOW.map(n => `${n}: ${clock(m(r => r.at[n] ?? Infinity))}`).join(', '));

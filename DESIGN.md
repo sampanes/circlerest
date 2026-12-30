@@ -62,15 +62,26 @@ Where the game stands, and the rules to keep when changing it.
 
 ## Where it stands
 
-Eight arenas, 40 minutes each (`node tools/pace.mjs 8 40`). The kits run dry at about 8:20, and from
-there a form comes every 8 seconds and a corner touches the bot about once a minute.
+Six arenas, 40 minutes each, at three levels of skill (`node tools/pace.mjs 6 40 sharp`, `average`, `sloppy`),
+measured with gold marks, Polygon patterns and evolutions in. Each line is the bot that takes a Shield whenever
+it has none and Slices otherwise.
 
-- Every Slice, never a Shield: Polygons at 12:43, 16:31, 19:05, the 5th at 21:52, the 10th at 25:43.
-  Six of eight cornered, at a median 37:42 with 21 Polygons rounded.
-- A Shield whenever it has none, Slices otherwise: 12:09, 14:39, 16:00, the 5th at 18:09, the 10th
-  at 21:44, the 20th at 28:12. Five of eight cornered, at a median 35:27 with 33 rounded.
-- Never a Slice: the first Polygon at 18:17, the second at 32:25. None cornered.
-- Open: the bots dodge far better than a person. Where a person is cornered has not been measured.
+- Sharp decides ten times a second from the exact position and speed of every corner and never misses a
+  ripple. It also looks only half a second ahead, in straight lines, and ignores the warnings at the rim.
+  The kits run dry at about 8:20. Polygons at 12:23, 15:43, 17:53, the 5th at 20:19, the 10th at 25:07.
+  One of six cornered before 40:00.
+- Average decides four times a second and lands up to 40 off. The kits run dry at about 10:20.
+  Polygons at 14:54, 18:46, 21:35, the 5th at 25:17, the 10th at 31:01. Two of six cornered before 40:00.
+- Sloppy decides three times a second and lands up to 70 off. All six cornered at about 9:30 with no Polygon
+  rounded, and at about 6:20 before the rim grew: the middle of a run is what stops it, not the end.
+- Every Slice and never a Shield is slower at each skill: the 10th Polygon at 30:57 for sharp, and the 5th at
+  34:06 for average. Never a Slice: the first Polygon at about 18:20, the second at about 32:20.
+- Late on a form comes every 8 to 9 seconds, and a corner touches the bot once or twice a minute.
+- Open: a person is somewhere between average and sloppy, and those are 30 minutes apart. Nothing here says where.
+- Open: for the average bot the rim change moved the first Polygon from about 12:00 to about 15:00.
+- Open: few runs are cornered late any more. Before gold marks and evolutions, five or six of eight sharp runs
+  were cornered between 35 and 38 minutes. The cost of a touch and the speed-up past the sixth Polygon have
+  not been tuned since.
 - Open: a player who only ever takes Shields is never cornered, and gets nowhere.
 - The shelf keeps runs scored under older rules beside new ones, unmarked. Sort that out if scoring changes.
 - Open: stacked Impact still decides how long a Polygon fight lasts.
