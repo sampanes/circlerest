@@ -28,6 +28,16 @@ exact build that run ended on, from where it ended; your own finished runs offer
 level. A trial never counts towards a best. A checksum catches damaged or casually edited links. It cannot
 stop someone who reads this source from forging one.
 
+Every run also leaves a **seal**, a picture of its whole story wound once round a circle. Clockwise is time.
+The line moves out for every form and in for every hit. Dots on it are powers, red corners are hits that got
+through, rings are hits a shield took, and gold octagons are Polygons. The dots round the edge are the powers
+held, always in the same places and bigger for more of the same; the same dots sit round the arena while you
+play. The rim fills as Slices multiply the score. Save it as a picture or as a GIF that draws itself, or send
+the link. Your seven best runs stay on a shelf, opened from the title.
+
+Close the page mid-run and the run waits for you, paused. Play the arena of a run you were sent and its score
+is the one to beat.
+
 ## Run it on your own PC
 
 - Play: `play.bat` (needs Node; serves http://127.0.0.1:8137/ and opens it)

@@ -10,7 +10,7 @@ const S = {
   p: { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 0, cd: 0 },
   foes: [], bits: [], waves: [], puffs: [],
   next: { bit: 0, spawn: 0, waveCost: 5, heavy: 1, boss: 0 }, pot: 0, wavePot: 0,
-  shields: 0, won: false, quit: false, trial: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, log: [], last: null,
+  shields: 0, won: false, quit: false, trial: false, rival: 0, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, log: [], last: null,
   streak: 0, rolling: false,                      // Slices of pi taken in a row, and whether they now take themselves
   shake: 0, orbit: 0, rise: null, dying: 0,
 };

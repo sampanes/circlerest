@@ -42,7 +42,7 @@ function replay(rec) {
       powers.push(pw); streak = pw.id === 'pi' ? streak + 1 : 0; shields += pw.shield || 0;
     }
   }
-  return { powers, relics, shields };
+  return { powers, relics, shields, streak, dice: R };
 }
 
 function checksum(bytes, seed) {                   // catches typos and edited numbers; it is not cryptography

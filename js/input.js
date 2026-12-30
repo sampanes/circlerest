@@ -4,11 +4,12 @@ import { S, input } from './state.js';
 import { remember } from './storage.js';
 import { game, el } from './ui/dom.js';
 import { V, toWorld } from './ui/view.js';
-import { toast, showSound, setMode } from './ui/hud.js';
-import { shareRun } from './ui/share.js';
-import { showRun, shownRun } from './ui/review.js';
+import { toast, showSound } from './ui/hud.js';
+import { sendLink } from './ui/share.js';
+import { shownRun } from './ui/review.js';
+import { back } from './ui/seals.js';
 import { master, audioOn, tone } from './audio/synth.js';
-import { continueRun, finishRun, endRun, overAt, begin, tryBuild, pause, resume, choose } from './game/run.js';
+import { continueRun, finishRun, endRun, overAt, begin, tryBuild, challenge, pause, resume, choose } from './game/run.js';
 import { aim } from './game/effects.js';
 import { castRipple } from './game/rules.js';
 
@@ -26,6 +27,8 @@ addEventListener('keydown', e => {
   } else if (S.mode === 'choosing') {
     const i = ['1', '2', '3'].indexOf(e.key);
     if (i >= 0) { e.preventDefault(); choose(i); }
+  } else if (e.code === 'Escape' && (S.mode === 'seal' || S.mode === 'shelf' || S.mode === 'review' && !el.runBack.hidden)) {
+    e.preventDefault(); back();
   } else if ((S.mode === 'title' || S.mode === 'over') && (e.code === 'Enter' || e.code === 'Space') && !e.repeat && !onControl) {
     if (S.mode === 'over' && performance.now() - overAt < 500) return;
     e.preventDefault(); begin(false);
@@ -65,10 +68,8 @@ game.addEventListener('pointerup', lift); game.addEventListener('pointercancel',
 el.play.addEventListener('click', () => begin(false));
 el.again.addEventListener('click', () => begin(false));
 el.replay.addEventListener('click', () => begin(true));
-el.share.addEventListener('click', shareRun);
-el.levels.addEventListener('click', () => showRun(S.last, true));
-el.runPlay.addEventListener('click', () => begin(true));
-el.runBack.addEventListener('click', () => setMode('over'));
+el.share.addEventListener('click', () => sendLink(S.last));
+el.runPlay.addEventListener('click', () => { if (el.runBack.hidden) challenge(shownRun()); else begin(true); });   // no way back means somebody sent it
 el.runBuild.addEventListener('click', () => tryBuild(shownRun()));
 el.resume.addEventListener('click', resume);
 el.unroll.addEventListener('click', () => { S.rolling = false; resume(); toast('You choose again at the next form.'); });

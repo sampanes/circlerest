@@ -5,7 +5,7 @@ import { formLabel, formOf } from '../world/forms.js';
 import { makeWorld } from '../world/world.js';
 import { rewards, codeOf, offer, buildOf } from '../world/powers.js';
 import { S, input } from '../state.js';
-import { remember } from '../storage.js';
+import { remember, keptRun, dropRun, shelve } from '../storage.js';
 import { game, el } from '../ui/dom.js';
 import { toast, showWorld, showForm, setMode } from '../ui/hud.js';
 import { forgetLink } from '../ui/share.js';
@@ -15,7 +15,7 @@ import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
 import { ROLL, BREATHER, toll, AEGIS } from './scaling.js';
 import { title } from './polygon.js';
-import { note, takeReceipt, perkDice, replay, PICKED } from './receipt.js';
+import { note, takeReceipt, perkDice, replay, topForm, PICKED } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
@@ -29,7 +29,7 @@ function resetRun(seed) {
   Object.assign(S, { t: 0, score: 0, form: 0, topForm: 0, meter: 0, shown: 0, hold: 0, shake: 0, orbit: 0, rise: null, dying: 0,
     pending: 0, offers: null, haloT: 0, pot: -1.2, wavePot: 0, powers: [], echoes: [],
     shields: 0, won: false, peak: 0, pace: 0, boss: null, crowns: 0, relics: [], reward: false, deflect: 0, guardians: [], log: [], last: null,
-    streak: 0, rolling: false, quit: false, trial: false });
+    streak: 0, rolling: false, quit: false, trial: false, rival: 0 });
   rebuild();
   S.foes.length = S.bits.length = S.waves.length = S.puffs.length = 0;
   Object.assign(S.p, { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, r: 30, inv: 1.2, cd: 0 });
@@ -39,6 +39,8 @@ function resetRun(seed) {
   for (let i = 0; i < 4; i++) spawnBit();
 }
 function begin(sameArena) {
+  const left = keptRun();                          // a run left open somewhere else is put away, not lost
+  if (left) { shelve({ ...left.rec, quit: !left.rec.won }); dropRun(); }
   audioOn(); resetRun(sameArena || S.fresh ? S.world.seed : newSeed()); S.fresh = false;
   if (input.mode === 'mouse') aim(input.mx, input.my);
   el.toast.classList.remove('is-on');
@@ -47,19 +49,35 @@ function begin(sameArena) {
 function tryBuild(rec) {                           // carry on with the build a recorded run ended on, from where it ended. A trial never touches the record
   const b = replay(rec);
   if (!b) return;
-  begin(true);
-  Object.assign(S, { trial: true, powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields,
+  begin(true); pickUp(rec, b); S.trial = true;
+  toast('A trial of this build. It does not count towards your best.', 3600);
+}
+function pickUp(rec, b) {                          // the run just begun becomes the recorded one, at the moment it stopped
+  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields,
     form: b.powers.length, topForm: b.powers.length, t: rec.t, score: rec.score });
   rebuild();
   S.world.species.forEach(sp => { sp.seen = S.t >= sp.since[0] || S.form >= sp.since[1]; });   // no need to announce what this build has long since met
   S.world.heavy.seen = S.next.purple = S.score >= 1000000;
   if (S.score >= 2000000) S.next.elites = 4;
   S.next.boss = S.t + 10; S.p.inv = 3; S.p.r = formOf(S.form).r;
-  showForm(); toast('A trial of this build. It does not count towards your best.', 3600);
+  showForm();
 }
+function carryOn() {                               // the page was closed or refreshed mid-run: bring the run back, paused
+  const k = keptRun(), b = k && replay(k.rec), num = (v, hi) => Math.min(hi, Math.max(0, Number.isFinite(+v) ? +v : 0));
+  if (!b) return false;
+  resetRun(k.rec.seed); S.fresh = false;
+  pickUp(k.rec, b);
+  Object.assign(S, { log: k.rec.log, perkRng: b.dice, streak: b.streak, rolling: b.streak >= ROLL, reward: !!k.reward,
+    hold: num(k.hold, 1e6), peak: Math.max(S.peak, num(k.peak, 1e3)), pace: num(k.pace, 1e12) });
+  if (k.draft) { S.form++; S.pending = 0.05; }     // a power was still waiting to be chosen
+  S.topForm = Math.max(S.form, topForm(k.rec)); S.meter = num(k.meter, formOf(S.form).need - 1);
+  el.pauseSay.textContent = 'Your run was kept. Carry on when you are ready.'; setMode('paused');
+  return true;
+}
+function challenge(rec) { begin(true); S.rival = rec.score; toast(`${fmt(rec.score)} to beat in this arena.`, 3200); }   // play the arena of a run you were sent
 function pause() {
   if (S.mode !== 'playing') return;
-  input.keys.clear(); el.toast.classList.remove('is-on'); setMode('paused'); el.resume.focus({ preventScroll: true });
+  input.keys.clear(); el.toast.classList.remove('is-on'); el.pauseSay.textContent = 'Everything with corners is holding still.'; setMode('paused'); remember(); el.resume.focus({ preventScroll: true });
 }
 function resume() {
   if (S.mode !== 'paused') return;
@@ -67,7 +85,8 @@ function resume() {
 }
 function die() {
   const p = S.p;
-  setMode('dying'); S.dying = 0; S.shake = 0.5; input.keys.clear();
+  setMode('dying'); if (!S.trial) { dropRun(); shelve(takeReceipt()); }      // from here the run is over, even if the tab closes first
+  S.dying = 0; S.shake = 0.5; input.keys.clear();
   for (let i = 0; i < 5; i++) puff(p.x, p.y, p.r * 0.6, p.r + 40 + i * 30, 0.45 + i * 0.07, 'pointy');
   sfx.hit(); sfx.over();
 }
@@ -102,11 +121,11 @@ function wrapUp(dt) {
 function finish() {
   const top = S.topForm, score = Math.round(S.score), beat = !S.trial && score > S.best;
   S.last = takeReceipt();
-  if (!S.trial) S.best = Math.max(S.best, score);
-  remember();
+  if (!S.trial) { S.best = Math.max(S.best, score); dropRun(); shelve(S.last); }
+  S.mode = 'over'; remember();
   el.verdict.textContent = S.trial ? 'trial over' : S.won ? 'you win' : S.quit ? 'at rest' : 'cornered';
   el.verdict.classList.toggle('is-lost', !S.trial && !S.won && !S.quit);
-  el.share.hidden = el.levels.hidden = S.trial;    // a trial starts from someone else's score, so it is not a run to pass on
+  el.share.hidden = el.levels.hidden = el.sealOpen.hidden = S.trial;    // a trial starts from someone else's score, so it is not a run to pass on
   el.epitaph.textContent =
     S.trial ? 'A build picked up where its run ended. Trials do not count towards your best.' :
     S.crowns ? title(S.crowns) + ' · ' + S.crowns + 'π cleared' :
@@ -165,4 +184,4 @@ function choose(i) {
   else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 
-export { overAt, rebuild, resetRun, begin, tryBuild, pause, resume, die, reward, wrapUp, openDraft, choose };
+export { overAt, rebuild, resetRun, begin, tryBuild, carryOn, challenge, pause, resume, die, reward, wrapUp, openDraft, choose };

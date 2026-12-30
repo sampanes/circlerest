@@ -4,8 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Circlerest</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Circlerest">
+<meta property="og:description" content="Circle, circler, circlerer, circlerest. Collect roundness, round off everything with corners, and see how far you can roll.">
+<meta property="og:url" content="https://sampanes.github.io/circlerest/">
+<meta property="og:image" content="https://sampanes.github.io/circlerest/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The seal of a run: a blue line winding out round a circle, with red corners for hits and gold octagons for Polygons.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-16%20-16%2032%2032%22%20fill%3D%22%23fbfcff%22%20stroke%3D%22%232b6be0%22%20stroke-width%3D%224%22%3E%3Ccircle%20r%3D%2214%22/%3E%3Ccircle%20r%3D%227%22/%3E%3Ccircle%20r%3D%222%22%20fill%3D%22%232b6be0%22%20stroke%3D%22none%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="Circlerest is a small arcade game on a round arena. You steer a circle with the mouse, arrow keys or touch, collect roundness, dodge shapes with corners, and grow from circle to circler, circlerer, circlerest and beyond, choosing a power at each form. Every run is procedurally generated from a seed: the arena pattern, the enemies, the attack waves, the power choices and the music. Blue rings on pale graph paper with red pointy enemies. A casual survival roguelite with a high score.">
+<meta name="description" content="Circlerest is a small arcade game on a round arena. You steer a circle with the mouse, arrow keys or touch, collect roundness, dodge shapes with corners, and grow from circle to circler, circlerer, circlerest and beyond, choosing a power at each form. Every run is procedurally generated from a seed: the arena pattern, the enemies, the attack waves, the power choices and the music. Blue rings on pale graph paper with red pointy enemies. A casual survival roguelite with a high score.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Nunito:wght@500;700&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -46,6 +55,7 @@
       <h1 class="wordmark"><span class="sizer" aria-hidden="true">circlerest</span><span id="wordmark">circlerest</span></h1>
       <p class="pitch">You are a circle. Collect roundness, round off anything with corners, and choose a circler power each time you grow. Face the Polygon every 3,141,592 points. How far can you roll?</p>
       <button class="go" id="play" type="button">Play</button>
+      <button class="alt" id="shelf-open" type="button" hidden>Your best runs</button>
     </section>
     <section class="card" id="draft-card" hidden>
       <h2 class="verdict" id="draft-form">circler</h2>
@@ -68,18 +78,30 @@
       <dl class="tally"><div><dt>score</dt><dd id="final">0</dd></div><div><dt>best</dt><dd id="final-best">0</dd></div><div><dt>time</dt><dd id="final-time">0 s</dd></div></dl>
       <button class="go" id="again" type="button">Play a new arena</button>
       <button class="alt" id="replay" type="button">Replay this arena</button>
-      <div class="pair"><button class="alt" id="levels" type="button">Level by level</button><button class="alt" id="share" type="button">Share this run</button></div>
+      <div class="pair"><button class="alt" id="seal-open" type="button">See its seal</button><button class="alt" id="levels" type="button">Level by level</button><button class="alt" id="share" type="button">Share this run</button></div>
     </section>
     <section class="card" id="run-card" hidden>
       <h2 class="verdict" id="run-name"></h2>
       <p class="pitch" id="run-sum"></p>
       <ol class="run-list" id="run-list" tabindex="0" aria-label="The run, level by level"></ol>
       <button class="go" id="run-play" type="button">Play this arena</button>
-      <div class="pair"><button class="alt" id="run-build" type="button">Try this build</button><button class="alt" id="run-back" type="button">Back</button></div>
+      <div class="pair"><button class="alt" id="run-build" type="button">Try this build</button><button class="alt" id="run-seal" type="button">Seal</button><button class="alt" id="run-back" type="button">Back</button></div>
+    </section>
+    <section class="card" id="seal-card" hidden>
+      <h2 class="verdict" id="seal-name"></h2>
+      <canvas class="seal" id="seal" role="img"></canvas>
+      <p class="pitch" id="seal-sum"></p>
+      <p class="pitch key">Clockwise is time. Out for every form, in for every hit. The dots round the edge are the powers you held.</p>
+      <div class="pair"><button class="alt" id="seal-save" type="button">Save picture</button><button class="alt" id="seal-gif" type="button">Save GIF</button><button class="alt" id="seal-share" type="button">Send link</button></div>
+      <div class="pair"><button class="alt" id="seal-levels" type="button">Level by level</button><button class="alt" id="seal-back" type="button">Back</button></div>
+    </section>
+    <section class="card" id="shelf-card" aria-label="Your best runs" hidden>
+      <div class="shelf" id="shelf-grid"></div>
+      <button class="alt" id="shelf-back" type="button">Back</button>
     </section>
     <section class="card" id="pause-card" hidden>
       <h2 class="verdict">paused</h2>
-      <p class="pitch">Everything with corners is holding still.</p>
+      <p class="pitch" id="pause-say">Everything with corners is holding still.</p>
       <button class="go" id="resume" type="button">Resume</button>
       <button class="alt" id="unroll" type="button" hidden>Stop rolling Slices</button>
       <button class="alt" id="end-run" type="button">End run, keep the score</button>

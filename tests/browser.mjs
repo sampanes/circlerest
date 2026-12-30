@@ -87,7 +87,28 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
  await ev('circlerest.S.score=999999999;circlerest.S.p.inv=9');await zz(100);ok(tag+' a trial score is not shown as a best',await txt('best')!=await txt('score'),await txt('best'));
  await click('pause');await click('end-run');await click('end-run');await zz(150);
  ok(tag+' a trial never counts',await mode()=='over'&&await txt('verdict')=='trial over'&&await ev('circlerest.S.best')==best0&&await ev('document.getElementById("share").hidden&&document.getElementById("levels").hidden')&&await ev(`(JSON.parse(localStorage.getItem('circlerest.v6')||'{}').best||0)`)==best0,await txt('verdict'));await shot(tag+'-trial-over.png');
- await click('again');ok(tag+' the next run counts again',await ev('!circlerest.S.trial&&circlerest.S.mode=="playing"'));
+ // the seal, its picture and its GIF, and the shelf
+ await go(url);await click('run-seal');await zz(2300);
+ ok(tag+' a sent run shows its seal',await mode()=='seal'&&(await txt('seal-sum')).length>9,await txt('seal-sum'));
+ for(const id of['seal-name','seal','seal-sum','seal-save','seal-gif','seal-share','seal-levels','seal-back'])ok(tag+' '+id+' fits the circle',await inside(id));await shot(tag+'-seal.png');
+ await ev(`window.__f=[];URL.createObjectURL=b=>(__f.push(b),'blob:x');HTMLAnchorElement.prototype.click=function(){};navigator.canShare=()=>false`);
+ await click('seal-save');await zz(900);ok(tag+' saves a picture',await ev(`__f[0]?.type=='image/png'&&createImageBitmap(__f[0]).then(b=>b.width==1080&&b.height==1080)`));
+ const b64=async i=>Buffer.from(await ev(`new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(__f[${i}])})`),'base64');fs.writeFileSync(D+tag+'-picture.png',await b64(0));
+ await click('seal-gif');for(let i=0;i<60&&await ev('__f.length')<2;i++)await zz(250);
+ ok(tag+' saves a GIF of forty frames',await ev(`(async()=>{const d=new ImageDecoder({data:await __f[1].arrayBuffer(),type:'image/gif'});await d.tracks.ready;await d.completed;return d.tracks.selectedTrack.frameCount})()`)==40,await ev('__f[1].size')+' bytes');fs.writeFileSync(D+tag+'-picture.gif',await b64(1));
+ await click('seal-back');ok(tag+' seal goes back to the run',await mode()=='review'&&await ev('document.getElementById("run-back").hidden'));
+ await click('run-play');await zz(100);ok(tag+' a sent run is a score to beat',(await txt('toast')).includes('to beat')&&await ev('circlerest.S.rival>0'));await ev('circlerest.S.p.inv=9;circlerest.S.score=circlerest.S.rival+1');await zz(150);ok(tag+' passing it is said',(await txt('toast')).includes('You passed'));
+ await ev(`(async()=>{const{shelve}=await import('/js/storage.js');for(let i=0;i<9;i++)shelve({seed:77+i,won:i%2>0,quit:false,t:300+i*170,score:240000*(i+1)**2,log:${LOG}.slice(0,4+i*3)})})()`);
+ await go('?arena=5');ok(tag+' the title offers the shelf',await mode()=='title'&&await inside('shelf-open')&&await inside('play'));await shot(tag+'-title-shelf.png');
+ await click('shelf-open');await zz(300);ok(tag+' the shelf holds seven and fits',await ev('document.querySelectorAll(".kept").length')==7&&await inside('shelf-back')&&await ev(`(()=>{const c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2,cx=c.x+R,cy=c.y+R;return[...document.querySelectorAll('.kept canvas,.kept span')].every(e=>{const b=e.getBoundingClientRect(),round=e.tagName=='CANVAS';return round?Math.hypot(b.x+b.width/2-cx,b.y+b.height/2-cy)+b.width/2<=R:[[b.left,b.top],[b.right,b.top],[b.left,b.bottom],[b.right,b.bottom]].every(p=>Math.hypot(p[0]-cx,p[1]-cy)<=R+2)})})()`));await shot(tag+'-shelf.png');
+ await ev('document.querySelector(".kept").click()');await zz(100);await click('seal-levels');ok(tag+' a kept run opens level by level',await mode()=='review'&&await ev('!document.getElementById("run-back").hidden'));
+ await click('run-back');const m1=await mode();await click('seal-back');const m2=await mode();await click('shelf-back');ok(tag+' Back retraces the way in',[m1,m2,await mode()].join()=='seal,shelf,title',[m1,m2,await mode()].join());
+ // closing the page mid-run
+ await go('');await click('play');for(let n=0;n<3;n++){await ev("Object.assign(circlerest.S,{meter:0,pending:0.01,form:circlerest.S.powers.length+1});circlerest.S.p.inv=9");await zz(450);await ev('circlerest.choose(0)');await zz(60)}
+ await ev('circlerest.S.score=54321');const b4=await ev('JSON.stringify(circlerest.S.powers.map(p=>[p.id,p.mods]))');await go('');
+ ok(tag+' a closed page keeps the run, paused',await mode()=='paused'&&await ev('circlerest.S.score>=54321')&&await ev('JSON.stringify(circlerest.S.powers.map(p=>[p.id,p.mods]))')==b4&&await inside('end-run'),await txt('pause-say'));await shot(tag+'-kept.png');
+ await click('resume');ok(tag+' and it plays on',await mode()=='playing');
+ await click('play');ok(tag+' the next run counts again',await ev('!circlerest.S.trial&&circlerest.S.mode=="playing"'));
  await go('');await click('play');await fin(3141100);await zz(200);ok(tag+' no final stretch',!(await txt('toast')).includes('roundness counts'));await click('pause');ok(tag+' the pause card resets its end button',await txt('end-run')=='End run, keep the score');await click('resume');
  await ev('circlerest.S.score=3141692');await clearBoss();await click('finish-run');
  ok(tag+' best survives a lower win',await ev('circlerest.S.best>=6283184'));

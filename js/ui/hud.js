@@ -4,6 +4,7 @@ import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
 import { game, el } from './dom.js';
+import { shelf } from '../storage.js';
 
 const shown = { score: -1, best: -1, cd: -1, mult: '' };
 let toastTimer = 0;
@@ -33,6 +34,7 @@ function showWorld() {
   el.replay.textContent = `Replay arena ${w.name}`;
 }
 function showHud() {
+  if (S.rival && S.score > S.rival) { S.rival = 0; toast('You passed the run you were sent.', 3200); }
   const sc = Math.round(S.score), best = fmt(Math.max(S.best, S.trial ? 0 : sc)), b = S.build;
   if (sc !== shown.score) {                        // past nine characters the digits shrink, so the score never reaches the buttons
     const text = fmt(sc); shown.score = sc; el.score.textContent = text; el.score.style.setProperty('--fit', Math.min(1, 9 / text.length).toFixed(3));
@@ -50,6 +52,8 @@ function setMode(m) {
   game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
   game.classList.toggle('in-run', m !== 'title' && m !== 'over');
   el.title.hidden = m !== 'title'; el.over.hidden = m !== 'over'; el.paused.hidden = m !== 'paused'; el.draft.hidden = m !== 'choosing'; el.review.hidden = m !== 'review';
+  el.sealCard.hidden = m !== 'seal'; el.shelfCard.hidden = m !== 'shelf';
+  if (m === 'title') el.shelfOpen.hidden = !shelf().length;
   el.pause.disabled = !(m === 'playing' || m === 'paused');
   el.pause.textContent = m === 'paused' ? 'Resume' : 'Pause';
   el.unroll.hidden = !S.rolling;

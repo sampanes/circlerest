@@ -10,6 +10,7 @@ const px = n => n / V.s;                          // n CSS pixels, in world unit
 function readColors() {
   V.revision++;
   const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim();
+  C.paper = g('--paper'); C.ink = g('--ink'); C.soft = g('--soft');
   C.disc = g('--disc'); C.line = g('--line'); C.circle = g('--circle'); C.circleFill = g('--circle-fill');
   C.gold = g('--gold'); C.goldFill = g('--gold-fill');
   C.heavy = g('--heavy'); C.heavyFill = g('--heavy-fill');

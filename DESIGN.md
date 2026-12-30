@@ -48,6 +48,17 @@ Where the game stands, and the rules to keep when changing it.
   `VERSION` and `DEALT` in `js/game/receipt.js`: older links still open, and stop offering a build
   that would come out wrong.
 
+- **The seal is drawn from the record alone** (`js/draw/seal.js`), so any link, new or old, has one. Time is
+  the angle and forms are the distance out, on one fixed scale, so a longer run looks bigger beside a short one
+  and a short one still makes a whole picture. Keep each power's dot in its place: that is what makes two
+  seals, and the dots round the live arena, comparable at a glance.
+- **The shelf outlives `STORE`.** Its key never changes with the scoring. Seven runs, best first. Trials and
+  runs with no power chosen are not kept. A run left open when another begins goes on the shelf.
+- **A run left open is rebuilt from its record**, dice included, so the drafts still to come are the same.
+  Corners on screen are not kept, and a Polygon fight starts over.
+- `card.png` is the picture shown when the bare address is pasted into a chat. It cannot differ by run without
+  a server.
+
 ## Where it stands
 
 Eight arenas, 40 minutes each (`node tools/pace.mjs 8 40`). The kits run dry at about 8:20, and from
@@ -60,6 +71,7 @@ there a form comes every 8 seconds and a corner touches the bot about once a min
 - Never a Slice: the first Polygon at 18:17, the second at 32:25. None cornered.
 - Open: the bots dodge far better than a person. Where a person is cornered has not been measured.
 - Open: a player who only ever takes Shields is never cornered, and gets nowhere.
+- The shelf keeps runs scored under older rules beside new ones, unmarked. Sort that out if scoring changes.
 - Open: stacked Impact still decides how long a Polygon fight lasts.
 
 ## Checks
@@ -72,4 +84,5 @@ how often a form comes, how often a corner gets through, and when the run is cor
 
 Run `node tests/polygon.mjs` for the tier gates, boss sequence and rewards, `node tests/slices.mjs`
 for Slices, streaks, rolling, shields, the cost of a touch, ending a run and the breather between Polygons,
-and `node tests/trial.mjs` for rebuilding a build from its record and trials that never count.
+`node tests/trial.mjs` for rebuilding a build from its record and trials that never count, and
+`node tests/keep.mjs` for runs left open, the shelf, seals and the GIF writer.

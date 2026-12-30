@@ -5,6 +5,7 @@ import { S } from '../state.js';
 import { ctx } from '../ui/dom.js';
 import { pattern, V, C, px } from '../ui/view.js';
 import { ring } from './shapes.js';
+import { edgeDots } from './seal.js';
 import { drawFoe, drawWarn, drawBit, drawPlayer } from './actors.js';
 
 // Rasterize the seeded geometry once. Let the compositor rotate it.
@@ -57,6 +58,7 @@ function draw(time) {
     ctx.beginPath(); ctx.arc(0, 0, A, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.shown)); ctx.stroke();
   }
   if (S.mode === 'title') return;
+  if (S.mode !== 'seal' && S.mode !== 'shelf' && S.mode !== 'review') edgeDots(ctx, S.powers.map(pw => pw.id), A + px(11), px(1), C);   // the build so far, as its seal will show it
 
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.clip();
   for (const b of S.bits) drawBit(b);
@@ -70,7 +72,7 @@ function draw(time) {
     const u = Math.min(1, S.rise.t / 0.45), e = u * u * (3 - 2 * u);
     ring(p.x * e, p.y * e, A + (p.r - A) * e, 1, px(5 - 2.5 * e), C.circle);
   }
-  if (S.mode === 'paused' || S.mode === 'over' || S.mode === 'choosing' || S.mode === 'review' || S.mode === 'victory') {
+  if (S.mode === 'paused' || S.mode === 'over' || S.mode === 'choosing' || S.mode === 'review' || S.mode === 'victory' || S.mode === 'seal' || S.mode === 'shelf') {
     ctx.globalAlpha = 0.9; ctx.fillStyle = C.disc; ctx.beginPath(); ctx.arc(0, 0, A - px(4), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   }
 }

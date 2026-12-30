@@ -1,6 +1,5 @@
 /* Links: ?arena=SEED opens that arena, and &run=... carries a run through it. */
 import { coarse } from '../config.js';
-import { S } from '../state.js';
 import { pack, unpack } from '../game/receipt.js';
 import { toast } from './hud.js';
 
@@ -15,8 +14,8 @@ const linkTo = rec => `${location.origin}${location.pathname}?arena=${rec.seed}&
 function forgetLink(seed) {                        // once you move on to another arena, the address stops naming the old one
   if (location.search && linkedSeed() !== seed) history.replaceState(null, '', location.pathname);
 }
-async function shareRun() {                        // a phone opens its share sheet; anything else copies the link
-  const url = linkTo(S.last);                      // just the link: opening it shows the whole run
+async function sendLink(rec) {                       // a phone opens its share sheet; anything else copies the link
+  const url = linkTo(rec);                      // just the link: opening it shows the whole run
   if (coarse && navigator.share) {
     try { await navigator.share({ url }); return; }
     catch (e) { if (e.name === 'AbortError') return; }                 // closed the sheet on purpose
@@ -25,4 +24,4 @@ async function shareRun() {                        // a phone opens its share sh
   catch { history.replaceState(null, '', url); toast('Copy the link from the address bar.'); }
 }
 
-export { linkedSeed, hasLinkedRun, linkedRun, forgetLink, shareRun };
+export { linkedSeed, hasLinkedRun, linkedRun, forgetLink, linkTo, sendLink };
