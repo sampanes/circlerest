@@ -37,20 +37,31 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
      for(let i=0;i<70&&S.mode==='playing';i++)update(.017);
    })()`);
    await zz(420);
-   ok(tag+' reward fits',await mode()==='choosing'&&await inside('opts'));
-   await ev('circlerest.choose(1)');
-   ok(tag+' victory buttons fit',await mode()==='victory'&&await inside('continue-run')&&await inside('finish-run'));
+   ok(tag+' the choice to stop comes first, and fits',await mode()==='victory'&&await inside('milestone')&&await inside('next-pi')&&await inside('continue-run')&&await inside('finish-run')&&await ev('circlerest.S.reward&&!circlerest.S.offers'),await txt('next-pi'));
    await shot(tag+'-victory.png');
+   await click('finish-run');await click('continue-run');ok(tag+' a press meant for the Polygon decides nothing',await mode()==='victory');
+   await zz(750);
  };
- await click('play');await fin(3141592);await clearBoss();
+ const clearOf=sel=>ev(`(()=>{const b=document.getElementById('toast').getBoundingClientRect(),o=document.querySelector('${sel}').getBoundingClientRect();return b.right<=o.left||b.left>=o.right||b.bottom<=o.top||b.top>=o.bottom})()`);
+ const offArena=()=>ev(`(()=>{const b=document.getElementById('toast').getBoundingClientRect(),c=document.querySelector('.cards .well').getBoundingClientRect(),R=c.width/2-8,cx=c.x+c.width/2,cy=c.y+c.height/2,nx=Math.max(b.left,Math.min(cx,b.right)),ny=Math.max(b.top,Math.min(cy,b.bottom));return b.width>40&&Math.hypot(nx-cx,ny-cy)>=R&&b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight&&getComputedStyle(document.getElementById('toast')).opacity>.5})()`);
+ await click('play');await ev('circlerest.S.p.inv=9');
+ for(const m of['New corners: Darters.','Streak 3. Auto-Slices on. Watch for evolutions every eighth pick.']){
+   await ev(`import('/js/ui/hud.js').then(h=>h.toast(${JSON.stringify(m)},9000))`);await zz(400);
+   ok(tag+' the toast stays off the arena and the buttons',await offArena()&&await clearOf('.tools')&&await clearOf('#ripple'),m.length+' letters');
+   if(m.length<30)await shot(tag+'-toast.png');else await shot(tag+'-toast-long.png');}
+ await fin(3141592);await clearBoss();
  await click('continue-run');
+ ok(tag+' then the prize, and it fits',await mode()==='choosing'&&await inside('opts')&&await txt('draft-form')=='Polygon rounded');
+ await shot(tag+'-prize.png');
+ await zz(400);await ev('circlerest.S.next.purple=true;circlerest.choose(1)');   // the staged score skipped the purple notice, which would take the toast
+ ok(tag+' rolling on says what was earned',await mode()==='playing'&&(await txt('toast')).includes('earned')&&await ev('circlerest.S.relics.length===1&&circlerest.S.crowns===1'),await txt('toast'));
  ok(tag+' endless retains bonus',await ev('circlerest.S.build.counter===2&&circlerest.S.mode==="playing"'));
  await ev('circlerest.S.next.boss=0;circlerest.S.score=6283184');await clearBoss();await click('finish-run');await zz(100);
  ok(tag+' victorious total',await mode()==='over'&&await txt('verdict')==='you win'&&await txt('best')===await txt('final'));await shot(tag+'-over.png');
  for(const id of['again','replay','levels','share'])ok(tag+' '+id+' fits the circle',await inside(id));
  await click('share');await zz(150);const sh=await ev('__s.length?__s[0].url:__c[0]');ok(tag+' shares only the link',/^https?:\/\/\S+\?arena=\d+&run=[\w-]+$/.test(sh)&&await ev('__s.length?Object.keys(__s[0]).join()==="url":true'));console.log(tag,sh.length,sh);
  const url=sh.match(/\?arena=\S+/)[0];
- await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==37);const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
+ await click('levels');await zz(150);ok(tag+' level list',await mode()=='review'&&await ev('document.querySelectorAll("#run-list li").length')==36);ok(tag+' a win at the card counts that Polygon',(await txt('run-sum')).includes('Twice as Round'),await txt('run-sum'));const list=await ev('document.getElementById("run-list").innerText');await shot(tag+'-levels.png');
  for(const id of['run-name','run-play','run-back'])ok(tag+' '+id+' fits',await inside(id));
  ok(tag+' list scrolls',await ev('(()=>{const l=document.getElementById("run-list");l.scrollTop=99;return l.scrollTop>0&&l.scrollWidth<=l.clientWidth})()'));
  await click('run-back');ok(tag+' back',await mode()=='over');

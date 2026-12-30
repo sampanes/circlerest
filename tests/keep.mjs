@@ -8,6 +8,8 @@ const { begin, carryOn, endRun, die, tryBuild, challenge, openDraft } = await im
 const { remember, keptRun, shelf, shelve } = await import('../js/storage.js');
 const { story } = await import('../js/draw/seal.js');
 const { gif } = await import('../js/lib/gif.js');
+const { TARGET } = await import('../js/game/pi.js');
+const { wave } = await import('../js/game/effects.js');
 
 function play(seconds, stopAtDraft) {
   for (let i = 0; S.t < seconds || (stopAtDraft ? S.mode !== 'choosing' : S.mode !== 'playing' || S.pending > 0); i++) {
@@ -42,6 +44,25 @@ const left = keptRun().rec, had = shelf().length;
 begin(false);
 assert.equal(keptRun(), null); assert.equal(shelf().length, had + 1);
 assert.ok(shelf().some(r => r.seed === left.seed && r.score === left.score && r.quit));
+
+// Left at a Polygon's card, a run comes back to that card with the Polygon counted. Put away, it is a win.
+play(60); S.score = TARGET; S.next.boss = 0;
+for (let i = 0; i < 2000 && S.mode !== 'victory'; i++) {
+  if (S.mode === 'choosing') { wait(400); choose(0); continue; }
+  S.p.inv = 5; S.bits.length = 0;
+  if (S.boss?.state === 'live') { S.boss.safe = 0; wave(1100, 0.7, Infinity); S.waves.at(-1).r0 = 1100; }
+  update(DT);
+}
+assert.deepEqual([S.mode, S.crowns, S.relics.length], ['victory', 1, 0]);
+const crowned = state();
+resetRun(1); S.mode = 'title'; assert.ok(carryOn());
+assert.deepEqual([S.mode, S.reward], ['paused', true]); assert.equal(state(), crowned);
+S.mode = 'playing'; update(DT);
+assert.equal(S.mode, 'victory');                    // the same choice, asked again
+const round = keptRun().rec, rows0 = shelf().length;
+begin(false);
+assert.equal(shelf().length, rows0 + 1);
+assert.ok(shelf().some(r => r.seed === round.seed && r.score === round.score && r.won && r.owed && !r.quit));
 
 // A cornered run does not come back, but it is on the shelf, once.
 play(60); S.score += 5e6; remember(); die();

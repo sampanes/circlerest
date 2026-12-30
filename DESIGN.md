@@ -10,8 +10,15 @@ Where the game stands, and the rules to keep when changing it.
 - Every multiple of 3,141,592 clears the swarm and starts a Polygon encounter.
   Damage removes one side at a time, even when a Blast would clear the entire arena.
   The triangle turns into a harmless circle. A basic ripple is available throughout the fight.
-- Each victory grants a permanent power for the rest of the run. Hits can still remove normal forms.
-  The player can finish victorious or continue with the same build. Total score determines the record.
+- **A rounded Polygon asks first whether to stop.** "Finish victorious" ends the run there as a win.
+  "Keep rolling" is what earns the permanent power, chosen on the next card and kept for the rest of the
+  run; hits can still remove normal forms. Never deal the prize before the choice: nobody should pick a
+  power for a run they are about to end. Both buttons ignore presses for the first 0.7 seconds, because
+  the player was hammering ripple at the Polygon a moment ago. Total score determines the record.
+- A run stopped at the card has one Polygon more than it has prizes. The link's ending code 3 says so,
+  and `crownsOf` in `js/game/receipt.js` is the only place that counts Polygons from a record.
+- **The toast never covers the arena.** On a tall screen it sits just above the circle, over the ladder
+  when there is no gap. On a wide one it sits beside the circle in the right-hand column.
 - Keep points and power drafts separate. A rolling estimate of raw points per second softens
   score inflation while roundness keeps filling the rim. It holds scoring under about
   3,800 points a second whatever the build, which is 13 minutes or more for each Polygon.
@@ -86,6 +93,32 @@ it has none and Slices otherwise.
 - The shelf keeps runs scored under older rules beside new ones, unmarked. Sort that out if scoring changes.
 - Open: stacked Impact still decides how long a Polygon fight lasts.
 
+## Winning a form back
+
+A touch takes a form, its power and whatever the rim held, so the build that has to earn the form back is
+the weaker one. `REGAIN` in `js/game/scaling.js` is the share of the rim that a form held before asks for on
+the way back. Past the best form of the run the rim always asks its full price. **It is set to 1, which is off.**
+
+It is a steep knob, because every form brings a clearing ripple and a safe moment. Eight arenas of 25 minutes
+(`node tools/falls.mjs 8 25 sloppy`, and `average`):
+
+| REGAIN | sloppy bot cornered | sloppy, first Polygon | average, first Polygon | average, forms 6 to 19: another touch before the form is back |
+|---|---|---|---|---|
+| 1 (off) | 7 of 8, median 7:37 | under half reach one | 14:54 | 43% of falls |
+| 0.9 | 5 of 8, median 20:47 | under half reach one | 14:08 | 26% |
+| 0.8 | 1 of 8 | 15:27 | 13:34 | 35% |
+| 0.65 | none | 15:33 | 12:16 | 27% |
+| 0.5 | none | 14:23 | 12:28 | 12% |
+
+- Off, one fall invites the next: between forms 6 and 19 the average bot takes a second touch before the
+  form is back in 43% of its falls, and winning a form back takes a median 16 seconds.
+- Ten percent off nearly triples how long the sloppy bot lasts and leaves the average bot's pace where it
+  was. Twenty percent off and the sloppy bot is hardly ever cornered in 25 minutes.
+- The percentages move by about ten points between one set of eight arenas and the next. The cornered
+  counts are steadier.
+- Open: whether to turn it on. 0.9 is the place to start. With it on, the ladder says "a new power, sooner"
+  under a form that was held before.
+
 ## Gold marks
 
 - Purple heavies remain the toughest ordinary enemies. Gold elites queue attacks on entry.
@@ -114,8 +147,11 @@ For balance: `node tools/sim.mjs 4` and `node tools/builds.mjs 20`.
 
 For pace: `node tools/pace.mjs` plays long runs three ways and prints when each Polygon falls,
 how often a form comes, how often a corner gets through, and when the run is cornered.
+`node tools/falls.mjs` follows each touch that gets through: how long the form takes to win back, and how
+often another touch lands first.
 
-Run `node tests/polygon.mjs` for the tier gates, boss sequence and rewards, `node tests/slices.mjs`
-for Slices, streaks, rolling, shields, the cost of a touch, ending a run and the breather between Polygons,
-`node tests/trial.mjs` for rebuilding a build from its record and trials that never count, and
-`node tests/keep.mjs` for runs left open, the shelf, seals and the GIF writer.
+Run `node tests/polygon.mjs` for the tier gates, boss sequence, the choice before each prize and a win at
+the card, `node tests/slices.mjs` for Slices, streaks, rolling, shields, the cost of a touch, winning a form
+back, ending a run and the breather between Polygons, `node tests/trial.mjs` for rebuilding a build from its
+record and trials that never count, and `node tests/keep.mjs` for runs left open (also at a Polygon's card),
+the shelf, seals and the GIF writer.

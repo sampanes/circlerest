@@ -34,6 +34,7 @@ function story(rec) {                              // the record as points on th
     else { if (e.what === DROPPED) held.pop(); streak = 0; }
     out.push({ t: e.t, form: held.length, kind, crowns, ids: held.map(h => h[0]), mult: held.reduce((m, h) => m + h[1], 1), score: e.score });
   }
+  if (rec.owed) out.push({ ...out.at(-1), t: rec.t, kind: 'crown', crowns: crowns + 1, score: rec.score });   // the last Polygon, when the run stopped at its card
   out.push({ ...out.at(-1), t: rec.t, kind: 'end', score: rec.score });
   return out;
 }

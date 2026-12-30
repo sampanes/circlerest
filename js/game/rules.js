@@ -1,11 +1,11 @@
 /* What happens when things touch: collect, level up, round off, get hurt. */
 import { A } from '../config.js';
-import { formLabel, formOf } from '../world/forms.js';
+import { formLabel } from '../world/forms.js';
 import { S } from '../state.js';
 import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
-import { swarm, ROLL, toll } from './scaling.js';
+import { swarm, ROLL, toll, need } from './scaling.js';
 import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
@@ -13,7 +13,7 @@ import { puff, wave, eachMoon } from './effects.js';
 function collect(b) {
   earn(10 * b.val * (1 + S.peak)); S.meter += b.val * S.build.worth;
   puff(b.x, b.y, b.r, b.r + 18, 0.25, 'circle'); sfx.bit();
-  if (S.pending <= 0 && S.meter >= formOf(S.form).need) levelUp();
+  if (S.pending <= 0 && S.meter >= need(S.form, S.topForm)) levelUp();
 }
 function levelUp() {                               // the rim is full: a new form, a clearing ripple, then a power to choose
   const p = S.p;

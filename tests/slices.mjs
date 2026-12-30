@@ -2,13 +2,12 @@
 import assert from 'node:assert/strict';
 import { S, DT, resetRun, update, wait, choose } from '../tools/bot.mjs';
 import { TARGET, earn } from '../js/game/pi.js';
-import { slice, boost, rim, toll, haste, ROLL, BREATHER, SHIELD, AEGIS } from '../js/game/scaling.js';
+import { slice, boost, rim, need, REGAIN, toll, haste, ROLL, BREATHER, SHIELD, AEGIS } from '../js/game/scaling.js';
 import { continueRun, endRun, rebuild } from '../js/game/run.js';
 import { wave } from '../js/game/effects.js';
 import { hurt } from '../js/game/rules.js';
 import { hitsTaken, pack, unpack } from '../js/game/receipt.js';
 import { offer, buildOf } from '../js/world/powers.js';
-import { formOf } from '../js/world/forms.js';
 import { mulberry32 } from '../js/lib/random.js';
 
 const ENDLESS = ['pi', 'shield', 'blast'], near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
@@ -30,7 +29,9 @@ assert.ok(slice(0) < slice(1) && slice(12) < slice(13) && slice(200) < 2 * slice
 
 // The rim asks for more as you grow, never less, and only up to a point.
 assert.equal(rim(0), 8);
-assert.equal(formOf(40).need, rim(40));
+assert.equal(need(40, 40), rim(40));
+assert.equal(need(39, 40), rim(39) * REGAIN);       // a form held before comes back for less
+assert.ok(REGAIN > 0 && REGAIN <= 1);
 for (let n = 1; n < 300; n++) assert.ok(rim(n) >= rim(n - 1));
 assert.ok(rim(40) > rim(10) && rim(299) === rim(200));
 
@@ -110,11 +111,11 @@ level();
 assert.deepEqual([S.mode, S.streak, S.rolling], ['playing', ROLL + 2, true]);
 for (let i = 0; i < 200 && S.boss?.state === 'live'; i++) { S.p.inv = 1e9; S.boss.safe = 0; wave(1100, 0.7, Infinity); S.waves.at(-1).r0 = 1100; update(DT); }
 for (let i = 0; i < 80 && S.mode === 'playing'; i++) { S.bits.length = 0; update(DT); }
-assert.ok(S.reward);
-wait(400); choose(2);                               // Aegis
-assert.equal(S.mode, 'victory');
+assert.equal(S.mode, 'victory');                    // stop or roll on is asked first
+wait(800); continueRun();
+wait(400); choose(2);                               // Aegis, the prize for rolling on
+assert.equal(S.mode, 'playing');
 assert.equal(S.shields, AEGIS);
-continueRun();
 S.score = 3 * TARGET; S.p.inv = 1e9;
 update(DT);
 assert.equal(S.boss, null);
@@ -156,4 +157,25 @@ assert.deepEqual([S.mode, S.won, S.quit, S.best >= 4321], ['over', false, true, 
 const back = unpack(pack(S.last), S.last.seed);
 assert.deepEqual([back.quit, back.won, back.score], [true, false, 4321]);
 assert.equal(hitsTaken(back), 0);
-console.log('Slice offers, streaks, rolling, the multiplier, shields, the toll, the rim, ending a run and the breather passed.');
+
+// A form held before comes back for part of the roundness. On new ground the rim asks its full price again.
+resetRun(7);
+S.mode = 'playing';
+const feed = v => { S.p.inv = 1e9; S.foes.length = 0; S.bits.length = 0; S.bits.push({ x: S.p.x, y: S.p.y, r: 10, val: v / S.build.worth, life: 10, age: 1 }); update(DT); };
+const grown = () => {
+  for (let i = 0; i < 60 && S.mode === 'playing' && S.pending > 0; i++) { S.p.inv = 1e9; S.foes.length = 0; S.bits.length = 0; update(DT); }
+  if (S.mode === 'choosing') { wait(400); choose(0); }
+};
+feed(rim(0) + 0.01); grown(); feed(rim(1) + 0.01); grown();
+assert.deepEqual([S.form, S.topForm], [2, 2]);
+S.shields = 0; hurt();
+assert.deepEqual([S.form, S.topForm], [1, 2]);
+feed(rim(1) * REGAIN - 1);
+assert.equal(S.form, 1);                            // not yet
+feed(1.01); grown();
+assert.equal(S.form, 2);                            // back, for less than it first took
+feed(rim(2) - 1);
+assert.equal(S.form, 2);                            // nothing off a form never held
+feed(1.01); grown();
+assert.equal(S.form, 3);
+console.log('Slice offers, streaks, rolling, the multiplier, shields, the toll, the rim, winning a form back, ending a run and the breather passed.');

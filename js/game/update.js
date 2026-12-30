@@ -4,10 +4,11 @@ import { A, ROUND_T, FOLLOW, VMAX, KEY_SPEED } from '../config.js';
 import { formOf } from '../world/forms.js';
 import { S, input } from '../state.js';
 import { sfx } from '../audio/sfx.js';
-import { openDraft, reward } from './run.js';
+import { openDraft, reward, crowned } from './run.js';
 import { startBoss, moveGold, breakSide } from './polygon.js';
 import { danger, goldMark } from './hazards.js';
 import { TARGET, settle } from './pi.js';
+import { need } from './scaling.js';
 import { wave, fade } from './effects.js';
 import { direct } from './director.js';
 import { collect, castRipple, roundOff, dropBit, hurt, struck } from './rules.js';
@@ -18,10 +19,10 @@ function update(dt) {
   p.inv = Math.max(0, p.inv - dt); p.cd = Math.max(0, p.cd - dt);
   p.r += (f.r - p.r) * Math.min(1, dt * 10);
   S.orbit += dt * b.orbitV;
-  S.shown += (Math.min(1, S.meter / f.need) - S.shown) * Math.min(1, dt * 12);
+  S.shown += (Math.min(1, S.meter / need(S.form, S.topForm)) - S.shown) * Math.min(1, dt * 12);
   fade(dt); settle(dt);
   S.deflect = Math.max(0, S.deflect - dt);
-  if (S.reward) { reward(); return; }
+  if (S.reward) { crowned(); return; }               // a run left open at the Polygon's card comes back to it
   if (S.pending > 0 && (S.pending -= dt) <= 0) { openDraft(); if (S.mode !== 'playing') return; }
 
   // roll

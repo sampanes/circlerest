@@ -3,6 +3,7 @@ import { fmt } from '../lib/math.js';
 import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
+import { REGAIN } from '../game/scaling.js';
 import { game, el } from './dom.js';
 import { shelf } from '../storage.js';
 
@@ -20,8 +21,10 @@ function showForm() {                              // the ladder is a window of 
     li.classList.toggle('is-done', n < S.form); li.classList.toggle('is-now', n === S.form);
     if (n === S.form) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     b.textContent = formTag(n); b.title = name;
-    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : 'a new power';
-    more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.' : TIPS[Math.min(2, n - S.form - 1)];
+    const back = REGAIN < 1 && n > S.form && n <= S.topForm;   // held before and lost: the rim fills sooner on the way back
+    tag.textContent = n === 0 ? 'no power' : pw ? pw.name : n === S.form ? 'choosing' : back ? 'a new power, sooner' : 'a new power';
+    more.textContent = n === 0 ? 'Collect roundness to fill the rim.' : pw ? pw.text : n === S.form ? 'Choosing a power.'
+      : back ? 'You have been this round before, so the rim fills faster.' : TIPS[Math.min(2, n - S.form - 1)];
   });
   el.ripple.disabled = !((S.build.ripple || S.boss) && S.mode === 'playing');
   el.rippleKey.textContent = S.build.ripple || S.boss ? (coarse ? 'tap' : 'space') : 'locked';

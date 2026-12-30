@@ -3,11 +3,11 @@
 // kind and two Polygons, and checks that the record alone gives back the exact build, and that a trial of it never counts.
 import assert from 'node:assert/strict';
 import { S, DT, wait, steer, resetRun, choose, update, castRipple } from '../tools/bot.mjs';
-import { continueRun, endRun, tryBuild } from '../js/game/run.js';
+import { continueRun, finishRun, endRun, tryBuild } from '../js/game/run.js';
 import { hurt } from '../js/game/rules.js';
 import { wave } from '../js/game/effects.js';
 import { TARGET } from '../js/game/pi.js';
-import { DROPPED, ABSORBED, UNCHOSEN, PICKED, isReward, replay, pack, unpack } from '../js/game/receipt.js';
+import { DROPPED, ABSORBED, UNCHOSEN, PICKED, isReward, crownsOf, replay, pack, unpack } from '../js/game/receipt.js';
 import { codeOf } from '../js/world/powers.js';
 
 const shape = powers => powers.map(pw => [pw.id, pw.name, pw.mods]);
@@ -16,11 +16,11 @@ function play(seed, minutes, rewards) {
   let knock = 45, early = 2, owed = 0;
   for (let i = 0; S.t < 60 * minutes || S.pending > 0 || S.mode !== 'playing'; i++) {   // stop between forms, not in the half second before a draft
     wait(1000 * DT);
-    if (S.mode === 'victory') { continueRun(); continue; }
+    if (S.mode === 'victory') { wait(800); continueRun(); continue; }
     if (S.mode === 'choosing') {
       wait(400);
       const want = S.offers.findIndex(o => o.id === (S.shields ? 'pi' : 'shield'));
-      choose(S.reward ? rewards[S.crowns] : Math.max(0, want)); continue;
+      choose(S.reward ? rewards[S.crowns - 1] : Math.max(0, want)); continue;
     }
     assert.equal(S.mode, 'playing');
     if (!S.boss && S.crowns < rewards.length && S.t > 200 * (S.crowns + 1)) { S.score = Math.max(S.score, TARGET * (S.crowns + 1)); S.next.boss = 0; }
@@ -71,6 +71,21 @@ assert.deepEqual([...kinds].sort(), [DROPPED, ABSORBED, UNCHOSEN, PICKED]);     
 // A record that could not have happened gives nothing, and so does one from before the powers were recorded.
 assert.equal(replay({ seed: 3, log: [{ what: PICKED + codeOf('echo'), t: 1, score: 1 }] }), null);
 assert.equal(replay({ seed: 3, old: true, log: [] }), null);
+
+// A run stopped at a Polygon's card is a win with one Polygon more than it has prizes. The link says so, and a trial knows it.
+resetRun(3); S.mode = 'playing'; S.score = TARGET; S.next.boss = 0;
+for (let i = 0; i < 900 && S.mode !== 'victory'; i++) {
+  if (S.mode === 'choosing') { wait(400); choose(0); continue; }
+  S.p.inv = 5; S.bits.length = 0;
+  if (S.boss?.state === 'live') { S.boss.safe = 0; wave(1100, 0.7, Infinity); S.waves.at(-1).r0 = 1100; }
+  update(DT);
+}
+assert.equal(S.mode, 'victory');
+wait(800); finishRun();
+const win = unpack(pack(S.last), S.last.seed);
+assert.deepEqual([S.mode, win.won, win.owed, crownsOf(win), replay(win).relics.length], ['over', true, true, 1, 0]);
+S.mode = 'review'; tryBuild(win);
+assert.deepEqual([S.mode, S.trial, S.crowns, S.reward, S.relics.length], ['playing', true, 1, false, 0]);
 resetRun(3);
 assert.equal(S.trial, false);
 console.log('Rebuilding a build from its record, and trials that never count, passed.');

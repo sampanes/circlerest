@@ -19,7 +19,7 @@ function play(seed, want) {
   const r = { at: [], drafts: 0, touches: 0, through: 0, ups: 0, since: null, top: 1 };
   for (let i = 0, seen = 0, hit = -9; S.t < limit; i++) {
     wait(1000 * DT);
-    if (S.mode === 'victory') { r.at[S.crowns] = S.t; continueRun(); continue; }
+    if (S.mode === 'victory') { r.at[S.crowns] = S.t; wait(800); continueRun(); continue; }   // always rolls on, and takes the first prize
     if (S.mode === 'choosing') {
       wait(400);
       if (!S.reward && S.offers[0].id === 'pi') { r.drafts++; r.since ??= S.t; }

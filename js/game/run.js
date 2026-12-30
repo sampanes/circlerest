@@ -13,13 +13,13 @@ import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
-import { ROLL, BREATHER, toll, AEGIS } from './scaling.js';
+import { ROLL, BREATHER, toll, need, AEGIS } from './scaling.js';
 import { title } from './polygon.js';
-import { note, takeReceipt, perkDice, replay, topForm, PICKED } from './receipt.js';
+import { note, takeReceipt, crownsOf, perkDice, replay, topForm, PICKED } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
-let overAt = 0, draftAt = 0;
+let overAt = 0, draftAt = 0, crownedAt = 0;
 function rebuild() {
   S.build = buildOf([...S.powers, ...S.relics.map(id => rewards.find(r => r.id === id))]);
   S.peak = Math.max(S.peak, S.build.power);
@@ -40,7 +40,7 @@ function resetRun(seed) {
 }
 function begin(sameArena) {
   const left = keptRun();                          // a run left open somewhere else is put away, not lost
-  if (left) { shelve({ ...left.rec, quit: !left.rec.won }); dropRun(); }
+  if (left) { shelve(left.reward ? { ...left.rec, won: true, owed: true } : { ...left.rec, quit: !left.rec.won }); dropRun(); }   // left at a Polygon's card, it was a win
   audioOn(); resetRun(sameArena || S.fresh ? S.world.seed : newSeed()); S.fresh = false;
   if (input.mode === 'mouse') aim(input.mx, input.my);
   el.toast.classList.remove('is-on');
@@ -53,8 +53,8 @@ function tryBuild(rec) {                           // carry on with the build a 
   toast('A trial of this build. It does not count towards your best.', 3600);
 }
 function pickUp(rec, b) {                          // the run just begun becomes the recorded one, at the moment it stopped
-  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: b.relics.length, shields: b.shields, mends: b.mends || 0,
-    form: b.powers.length, topForm: b.powers.length, t: rec.t, score: rec.score });
+  Object.assign(S, { powers: b.powers, relics: b.relics, crowns: crownsOf(rec), shields: b.shields, mends: b.mends || 0,
+    form: b.powers.length, topForm: Math.max(b.powers.length, topForm(rec)), t: rec.t, score: rec.score });
   rebuild();
   S.world.species.forEach(sp => { sp.seen = S.t >= sp.since[0] || S.form >= sp.since[1]; });   // no need to announce what this build has long since met
   S.world.heavy.seen = S.next.purple = S.score >= 1000000;
@@ -70,7 +70,8 @@ function carryOn() {                               // the page was closed or ref
   Object.assign(S, { log: k.rec.log, perkRng: b.dice, streak: b.streak, rolling: b.streak >= ROLL, reward: !!k.reward,
     hold: num(k.hold, 1e6), peak: Math.max(S.peak, num(k.peak, 1e3)), pace: num(k.pace, 1e12) });
   if (k.draft) { S.form++; S.pending = 0.05; }     // a power was still waiting to be chosen
-  S.topForm = Math.max(S.form, topForm(k.rec)); S.meter = num(k.meter, formOf(S.form).need - 1);
+  if (k.reward) S.crowns++;                        // a Polygon was rounded and the choice at its card never made
+  S.topForm = Math.max(S.form, S.topForm); S.meter = num(k.meter, need(S.form, S.topForm) - 1);
   el.pauseSay.textContent = 'Your run was kept. Carry on when you are ready.'; setMode('paused');
   return true;
 }
@@ -90,22 +91,25 @@ function die() {
   for (let i = 0; i < 5; i++) puff(p.x, p.y, p.r * 0.6, p.r + 40 + i * 30, 0.45 + i * 0.07, 'pointy');
   sfx.hit(); sfx.over();
 }
-function reward() {
+function reward() {                                // the Polygon is rounded. Stopping here is offered first: the prize is for rolling on
   S.boss = S.hazard = null;
   S.foes.length = S.waves.length = S.echoes.length = 0;
-  S.reward = true;
+  S.crowns++; S.reward = true;
   sfx.up();
-  openDraft();
+  crowned();
 }
-export function continueRun() {
-  if (S.mode !== 'victory') return;
-  S.p.inv = 2;
-  S.next.gold = 2;
-  S.next.mark = S.t + 2; S.next.boss = S.t + BREATHER;                    // however fast the score runs, the swarm comes back between Polygons
-  setMode('playing'); game.focus({ preventScroll: true });
+function crowned() {                               // the card that asks: stop with the win, or roll on
+  const next = (S.crowns + 1) * TARGET;
+  el.milestone.textContent = title(S.crowns);
+  el.nextPi.textContent = `Stop here with the win, or keep rolling and choose a permanent power. ${S.score < next ? `Next Polygon at ${fmt(next)}.` : 'The next Polygon is already on its way.'} A touch will cost ${toll(S.crowns)} forms.`;
+  el.toast.classList.remove('is-on'); input.keys.clear(); crownedAt = performance.now();
+  setMode('victory'); remember();
+  el.continueRun.focus({ preventScroll: true });
 }
+const settled = () => S.mode === 'victory' && performance.now() - crownedAt >= 700;   // a ripple press meant for the Polygon decides nothing
+export function continueRun() { if (settled()) openDraft(); }             // the prize is dealt only now
 export function finishRun() {
-  if (S.mode !== 'victory') return;
+  if (!settled()) return;
   S.won = true;
   finish();
 }
@@ -165,19 +169,18 @@ function openDraft() {
 function choose(i) {
   if (S.mode !== 'choosing' || performance.now() - draftAt < 350 || !S.offers[i]) return;
   const pw = S.offers[i];
-  if (S.reward) {
+  if (S.reward) {                                  // the prize for rolling on past a Polygon
     S.reward = false;
     S.offers = null;
     S.relics.push(pw.id);
-    S.crowns++;
     if (pw.id === 'aegis') S.shields += AEGIS;
     note(PICKED + codeOf(pw.id));
-    rebuild(); remember();
-    el.milestone.textContent = title(S.crowns);
-    const next = (S.crowns + 1) * TARGET;
-    el.nextPi.textContent = pw.name + ' earned. ' + (S.score < next ? 'Next Polygon at ' + fmt(next) + '.' : 'The next Polygon is already on its way.') + ` A touch now costs ${toll(S.crowns)} forms.`;
-    setMode('victory');
-    el.continueRun.focus({ preventScroll: true });
+    rebuild();
+    S.p.inv = 2;
+    S.next.gold = 2;
+    S.next.mark = S.t + 2; S.next.boss = S.t + BREATHER;                  // however fast the score runs, the swarm comes back between Polygons
+    setMode('playing'); remember(); game.focus({ preventScroll: true });
+    toast(`${pw.name} earned. A touch now costs ${toll(S.crowns)} forms.`, 3200);
     return;
   }
   const rolled = S.rolling;
@@ -187,4 +190,4 @@ function choose(i) {
   else toast(`${formLabel(S.form)}. ${pw.name}.`);
 }
 
-export { overAt, rebuild, resetRun, begin, tryBuild, carryOn, challenge, pause, resume, die, reward, wrapUp, openDraft, choose };
+export { overAt, rebuild, resetRun, begin, tryBuild, carryOn, challenge, pause, resume, die, reward, crowned, wrapUp, openDraft, choose };

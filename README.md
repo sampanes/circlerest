@@ -30,7 +30,8 @@ one more for every Polygon you have rounded. Past the sixth Polygon everything w
 faster each time, without end, so every run is cornered eventually. **End run** on the pause card stops
 while you are ahead and keeps the score.
 
-Pick a permanent power after each boss. Finish victorious or keep rolling with the same build.
+After each Polygon you choose first: **Finish victorious** and stop there with the win, or **Keep rolling**
+and pick a permanent power to take with you.
 Your highest total score counts, even if you eventually get cornered. The new scoring starts a fresh record.
 
 Every arena grows from one seed. **Share this run** gives you a link with the arena and the whole run,
@@ -63,6 +64,8 @@ It needs the server because browsers refuse to load ES modules from `file://`.
 The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each power's strength is in `js/world/powers.js`. `node tools/builds.mjs` compares build strategies and skill levels.
 `node tools/pace.mjs` plays long runs three ways (every Slice, Slices behind a Shield, no Slices) and shows
 when each Polygon falls, how often a form comes, and when the run is cornered.
+`node tools/falls.mjs` shows what happens after a touch gets through: how long the form takes to win back,
+and how often a second touch lands first.
 
 ## Layout
 

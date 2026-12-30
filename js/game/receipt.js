@@ -8,7 +8,8 @@ const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cos
 const VERSION = 4, DEALT = 3;                      // DEALT: the oldest version whose drafts were dealt the way they are dealt now
 export const isReward = what => what >= PICKED + codeOf('impact') && what <= PICKED + codeOf('aegis');
 function note(what) { S.log.push({ what, t: Math.floor(S.t), score: Math.round(S.score) }); }
-const takeReceipt = () => ({ seed: S.world.seed, shields: S.shields, mends: S.mends, won: S.won, quit: S.quit, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
+const takeReceipt = () => ({ seed: S.world.seed, shields: S.shields, mends: S.mends, won: S.won, quit: S.quit, owed: S.reward, t: Math.floor(S.t), score: Math.round(S.score), log: S.log.slice() });
+const crownsOf = rec => rec.log.filter(e => isReward(e.what)).length + (rec.owed ? 1 : 0);   // Polygons rounded. The last one has no prize in the log if the run stopped at its card
 
 function levels(rec) {                             // the log as rows, with the form each step left you on
   let form = 0;
@@ -56,7 +57,7 @@ function checksum(bytes, seed) {                   // catches typos and edited n
 function pack(rec) {                               // small numbers in 7-bit groups, each step stored as the change since the last
   const out = [], put = n => { while (n > 127) { out.push(n % 128 + 128); n = Math.floor(n / 128); } out.push(n); };
   const version = rec.old ? 1 : rec.shields == null ? 3 : VERSION;
-  put(version); put(rec.quit ? 2 : rec.won ? 1 : 0); put(rec.log.length);
+  put(version); put(rec.quit ? 2 : rec.won ? rec.owed ? 3 : 1 : 0); put(rec.log.length);   // how it ended: cornered, won, at rest, won at a Polygon's card
   let t = 0, score = 0;
   for (const e of [...rec.log, { t: rec.t, score: rec.score }]) {
     if ('what' in e) put(e.what);
@@ -74,7 +75,8 @@ function unpack(text, seed) {                      // null unless every byte add
     const get = () => { let n = 0, m = 1, b; do { if (at >= bytes.length) throw new Error('short'); b = bytes[at++]; n += (b & 127) * m; m *= 128; } while (b > 127); return n; };
     const version = get();
     if (version < 1 || version > VERSION) return null;
-    const how = get(), won = how === 1, quit = how === 2, count = get(), log = [];
+    const how = get(), won = how === 1 || how === 3, quit = how === 2, owed = how === 3, count = get(), log = [];
+    if (how > 3) return null;
     let t = 0, score = 0;
     for (let i = 0; i < count; i++) { const what = get(); t += get(); score += get(); log.push({ what, t, score }); }
     t += get(); score += get();
@@ -82,9 +84,9 @@ function unpack(text, seed) {                      // null unless every byte add
     if (version >= 4 && (!Number.isSafeInteger(defense.shields) || !(defense.mends >= 0 && defense.mends < 3))) return null;
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
-    const rec = { ...defense, seed, won, quit, t, score, log, old: version < 3, dated: version < DEALT };
+    const rec = { ...defense, seed, won, quit, owed, t, score, log, old: version < 3, dated: version < DEALT };
     return levels(rec).every(e => e.form >= 0) ? rec : null;
   } catch { return null; }
 }
 
-export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, levels, topForm, hitsTaken, costly, perkDice, replay, pack, unpack };
+export { DROPPED, ABSORBED, UNCHOSEN, PICKED, note, takeReceipt, crownsOf, levels, topForm, hitsTaken, costly, perkDice, replay, pack, unpack };

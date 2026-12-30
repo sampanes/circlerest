@@ -2,7 +2,7 @@
 import { fmt, clock } from '../lib/math.js';
 import { formLabel, formTag } from '../world/forms.js';
 import { nameOfCode } from '../world/powers.js';
-import { levels, topForm, hitsTaken, isReward, replay, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
+import { levels, topForm, hitsTaken, crownsOf, isReward, replay, DROPPED, ABSORBED, PICKED } from '../game/receipt.js';
 import { title } from '../game/polygon.js';
 import { S } from '../state.js';
 import { el } from './dom.js';
@@ -10,7 +10,7 @@ import { setMode } from './hud.js';
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function verdict(rec) {                            // how a run ended, in a few words
-  const n = rec.log.filter(e => isReward(e.what)).length;
+  const n = crownsOf(rec);
   if (n) return title(n) + (rec.won ? ' · victorious' : ' · cornered');
   return rec.won ? 'reached pi' : `${rec.quit ? 'at rest' : 'cornered'} as ${formLabel(levels(rec).at(-1)?.form ?? 0)}`;
 }
