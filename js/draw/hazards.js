@@ -8,6 +8,10 @@ export function drawHazard() {
   const h = S.hazard;
   if (!h) return;
   const live = h.left <= 0, u = Math.min(1, 1 - h.left / h.delay);
+  drawMark(h, live, u);
+  if (h.also) drawMark(h.also, live, u);            // two marks that land together: where they overlap the gold is deeper
+}
+function drawMark(h, live, u) {
   ctx.save();
   ctx.translate(h.x, h.y);
   ctx.fillStyle = ctx.strokeStyle = C.gold;

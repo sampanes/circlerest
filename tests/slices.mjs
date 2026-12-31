@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { S, DT, resetRun, update, wait, choose } from '../tools/bot.mjs';
 import { TARGET, earn } from '../js/game/pi.js';
-import { slice, boost, rim, toll, haste, ROLL, BREATHER, SHIELD, AEGIS } from '../js/game/scaling.js';
+import { slice, boost, rim, toll, haste, ROLL, BREATHER, SHIELD, AEGIS, rest, crack, mend } from '../js/game/scaling.js';
 import { continueRun, endRun, rebuild } from '../js/game/run.js';
 import { wave } from '../js/game/effects.js';
 import { hurt } from '../js/game/rules.js';
@@ -124,6 +124,11 @@ assert.equal(S.boss, null);
 S.t += BREATHER;
 update(DT);
 assert.ok(S.boss);
+// Past the sixth Polygon the stretch shortens, so a taller stack of Slices still brings the next one closer. It never goes under twelve seconds.
+assert.deepEqual([0, 6, 7, 9, 12, 40].map(rest), [30, 30, 27, 21, 12, 12]);
+// What a touch breaks and what a mend takes both grow with the Polygons.
+assert.deepEqual([0, 2, 3, 5, 6, 9].map(crack), [1, 1, 2, 2, 3, 4]);
+assert.deepEqual([0, 1, 9].map(mend), [3, 4, 12]);
 
 // Leveling alone no longer restores Aegis.
 const grow = () => { S.p.inv = 1e9; S.pending = 0; S.meter = 1e9; S.bits.push({ x: S.p.x, y: S.p.y, r: 10, val: 1, life: 10, age: 1 }); update(DT); S.pending = 0; S.form--; };

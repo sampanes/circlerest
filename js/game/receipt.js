@@ -2,7 +2,7 @@
 import { mulberry32 } from '../lib/random.js';
 import { codeOf, idOfCode, evolution, specialize, offer, buildOf, rewards } from '../world/powers.js';
 import { S } from '../state.js';
-import { AEGIS } from './scaling.js';
+import { AEGIS, mend } from './scaling.js';
 
 const DROPPED = 0, ABSORBED = 1, UNCHOSEN = 2, PICKED = 3;     // a hit that cost a form, one a shield took, one before a power was chosen; then powers
 const BACK = 100;                                  // BACK + n: a lost power came back, the one n down the pile of them. Version 5 on. Powers must stop short of 97
@@ -95,10 +95,11 @@ function unpack(text, seed) {                      // null unless every byte add
     for (let i = 0; i < count; i++) { const what = get(); t += get(); score += get(); log.push({ what, t, score }); }
     t += get(); score += get();
     const defense = version >= 4 ? { shields: get(), mends: get() } : {};
-    if (version >= 4 && (!Number.isSafeInteger(defense.shields) || !(defense.mends >= 0 && defense.mends < 3))) return null;
+    if (version >= 4 && (!Number.isSafeInteger(defense.shields) || !(defense.mends >= 0))) return null;
     const end = at;
     if (get() !== checksum(bytes.subarray(0, end), seed) || at !== bytes.length) return null;
     const rec = { ...defense, seed, won, quit, owed, t, score, log, old: version < 3, dated: version < DEALT };
+    if (version >= 4 && defense.mends >= mend(crownsOf(rec))) return null;                       // more dodges than a shield takes to mend
     return levels(rec).every(e => e.form >= 0 && (e.what < BACK || e.code >= 0)) ? rec : null;   // nothing comes back that was never lost
   } catch { return null; }
 }

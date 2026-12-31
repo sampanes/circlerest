@@ -18,6 +18,7 @@ const heavy = form => past(form) && {
 const slice = streak => 0.06 + 0.02 * Math.min(streak, 12) + 0.001 * Math.max(0, streak - 12);
 const ROLL = 3;                                                // a streak this long takes its Slices without stopping the game
 const BREATHER = 30;                                           // seconds of ordinary corners between one Polygon and the next
+const PAIRED = 6;                                              // Polygons rounded before a Polygon's own mark is two marks at once (hazards.js)
 
 /* A strong build fills the rim many times faster than a new circle does, so the rim asks for more as you grow.
    With a flat rim a form came every two seconds late on, each with a clearing ripple and a moment of safety:
@@ -30,8 +31,19 @@ const rim = form => Math.min(8 + 6 * form, 32) + RIM_STEP * Math.min(RIM_SPAN, M
 const toll = crowns => 1 + crowns;
 const HASTE = 0.08, CALM = 6;
 const haste = crowns => 1 + HASTE * Math.max(0, crowns - CALM);
-const SHIELD = 2;                                              // hits one Shield takes
+/* The stretch between Polygons shortens past the sixth too. Held at thirty seconds, a strong stack of Slices met the
+   next Polygon the moment the stretch ended, so another Slice brought nothing closer: it only added points. */
+const REST_STEP = 3, REST_LEAST = 12;
+const rest = crowns => Math.max(REST_LEAST, BREATHER - REST_STEP * Math.max(0, crowns - CALM));
+const SHIELD = 2;                                              // shields one Shield gives
 const AEGIS = 5;                                               // shields an Aegis gives, and its capacity for repairs from clean dodges
 
+/* Shields wear thin the way forms do. With every shield a whole hit and three clean dodges mending one, a player who
+   dodges well was never touched again: 17 touches in ten minutes of one real run, none of them felt, ten shields up
+   at the end. So a touch breaks one shield and one more for every three Polygons rounded, and whatever shields are
+   left still stop it whole; and mending one takes a clean dodge more for every Polygon. */
+const crack = crowns => 1 + Math.floor(crowns / 3);            // shields one touch breaks
+const mend = crowns => 3 + crowns;                             // clean gold dodges that mend one shield of an Aegis
+
 // Tune all of these with: node tools/pace.mjs
-export { swarm, boost, heavy, slice, ROLL, BREATHER, rim, toll, haste, SHIELD, AEGIS };
+export { swarm, boost, heavy, slice, ROLL, BREATHER, PAIRED, rest, rim, toll, haste, SHIELD, AEGIS, crack, mend };

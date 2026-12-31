@@ -10,6 +10,7 @@ import { linkedSeed, hasLinkedRun, linkedRun } from './ui/share.js';
 import { V, readColors, measure } from './ui/view.js';
 import { toast, showSound, showWorld, showHud, setMode } from './ui/hud.js';
 import { intro } from './ui/title.js';
+import { checkBuild } from './ui/build.js';
 import { musicTick } from './audio/sequencer.js';
 import { begin, carryOn, wrapUp, choose } from './game/run.js';
 import { update } from './game/update.js';
@@ -25,6 +26,7 @@ function frame(now) {
   if (S.mode === 'playing' || S.mode === 'dying' || S.mode !== lastMode ||
       S.world !== lastWorld || V.revision !== lastRevision) {
     showHud(); draw(now / 1000);
+    if (S.mode !== lastMode && (S.mode === 'title' || S.mode === 'paused' || S.mode === 'over')) checkBuild();   // never while playing
     lastMode = S.mode;
     lastWorld = S.world;
     lastRevision = V.revision;

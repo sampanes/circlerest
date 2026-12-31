@@ -4,6 +4,7 @@ import { coarse } from '../config.js';
 import { formName, formTag } from '../world/forms.js';
 import { S } from '../state.js';
 import { found } from '../world/powers.js';
+import { mend } from '../game/scaling.js';
 import { game, el } from './dom.js';
 import { shelf } from '../storage.js';
 
@@ -67,7 +68,7 @@ function showHud() {
     const text = fmt(sc); shown.score = sc; el.score.textContent = text; el.score.style.setProperty('--fit', Math.min(1, 9 / text.length).toFixed(3));
   }
   if (best !== shown.best) { shown.best = best; el.best.textContent = best; }
-  const mult = [b.slice > 1 && `×${b.slice.toFixed(2)}`, S.streak && `streak ${S.streak}`, S.mends ? `${S.shields} ◆ +${S.mends}/3` : S.shields && `${S.shields} shield${S.shields === 1 ? '' : 's'}`]
+  const mult = [b.slice > 1 && `×${b.slice.toFixed(2)}`, S.streak && `streak ${S.streak}`, S.mends ? `${S.shields} ◆ +${S.mends}/${mend(S.crowns)}` : S.shields && `${S.shields} shield${S.shields === 1 ? '' : 's'}`]
     .filter(Boolean).join(' · ');                    // what Slices of pi are doing to the score, and the hits you can take for nothing
   if (mult !== shown.mult) { shown.mult = mult; el.mult.textContent = mult; }
   const q = b.ripple || S.boss ? Math.round((1 - S.p.cd / (b.ripple ? b.rippleCd : 1.5)) * 36) / 36 : 0;

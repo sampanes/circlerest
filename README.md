@@ -20,13 +20,15 @@ or an unshielded hit breaks it.
 
 Watch the dashed gold areas. Get your centre clear before the gold timer fills and stay out
 until the flash ends. A blue circle marks a safe pocket. A locked attack survives its caster.
-Three clean dodges restore one missing Aegis shield. Each Aegis grants five shields.
 The first six Polygons introduce stripes, blasts, crosses, rings, safe pockets and spokes.
-Later fights cycle through these attacks faster and mix them with the boss's usual charges.
+From the seventh, each Polygon lays two of them at once, a different two every time, and always leaves a
+spot that both miss. Later fights cycle through these attacks faster and mix them with the boss's usual charges.
 
-A Shield takes two hits whole: forms, powers and streak all stay. The arcs around your circle are the
-hits you have left, and the count sits under the score. With no shield up, a touch costs one form, and
-one more for every Polygon you have rounded.
+A Shield is two shields, and a shield takes a hit whole: forms, powers and streak all stay. The arcs around
+your circle are the shields you have up, and the count sits under the score. An Aegis is five, and clean
+gold dodges mend them: three dodges for a shield at first. Shields wear thin as you go. A touch breaks one
+more shield for every three Polygons you have rounded, and a mend takes one more clean dodge for every
+Polygon. With no shield up, a touch costs one form, and one more for every Polygon you have rounded.
 
 **A touch is not the end of that power.** Fill the rim again and one power the touch took comes back,
 exactly as it was, together with the new power you were due: two forms for the one rim. Take another touch
@@ -35,7 +37,7 @@ is more than one it could be, you choose from the newest three your build can us
 another fall. The streak does not come back.
 
 Past the sixth Polygon everything with corners also gets
-faster each time, without end, so every run is cornered eventually. **End run** on the pause card stops
+faster each time, without end, and the Polygons come closer together, so every run is cornered eventually. **End run** on the pause card stops
 while you are ahead and keeps the score.
 
 After each Polygon you choose first: **Finish victorious** and stop there with the win, or **Keep rolling**
@@ -57,6 +59,9 @@ the link. Your seven best runs stay on a shelf, opened from the title.
 
 Close the page mid-run and the run waits for you, paused. Play the arena of a run you were sent and its score
 is the one to beat.
+
+The title and pause cards show the date of the build you are playing. A page left open keeps the build it
+loaded, so they also say when a newer one is out, with a button to reload; a paused run is kept.
 
 ## Run it on your own PC
 
@@ -94,7 +99,8 @@ not the ones you have on the game's own page.
 `node tools/sim.mjs` plays the real rules with bots, dodging and standing still, and prints who wins.
 The numbers to tune are in `js/game/scaling.js` and `js/game/pi.js`, and each power's strength is in `js/world/powers.js`. `node tools/builds.mjs` compares build strategies and skill levels.
 `node tools/pace.mjs` plays long runs three ways (every Slice, Slices behind a Shield, no Slices) and shows
-when each Polygon falls, how often a form comes, and when the run is cornered.
+when each Polygon falls, how often a form comes, and when the run is cornered. Each takes an Aegis for its
+prize when its shields are low.
 `node tools/falls.mjs` shows what happens after a touch gets through: how long the rim takes to fill again,
 and how often a second touch lands first.
 `node tools/frames.mjs` (with the server running) times the drawing of a crowded frame.

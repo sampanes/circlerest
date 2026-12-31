@@ -32,13 +32,13 @@ const sliceOfPi = (form, streak = 0) => {             // multiplies everything y
 };
 const ENDLESS = [                                  // fills the gaps once the kits run dry, and never runs out
   { id: 'pi',     make: sliceOfPi },
-  { id: 'shield', make: () => ({ ...perk('Shield', 'Takes the next two hits for you.'), shield: SHIELD }) },
+  { id: 'shield', make: () => ({ ...perk('Shield', 'Two shields. Shields take hits for you.'), shield: SHIELD }) },
   { id: 'blast',  make: () => ({ ...perk('Blast', 'Clear the arena or break one boss side.'), blast: true }) },
 ];
 export const rewards = [
   { id: 'impact', ...perk('Impact', 'Deal an extra hit to tough corners.') },
   { id: 'twin', ...perk('Twin moons', 'Add two outer moons forever.', ['counter', 'add', 2]) },
-  { id: 'aegis', ...perk('Aegis', 'Five shields. Dodge three gold marks to mend one.') },
+  { id: 'aegis', ...perk('Aegis', 'Five shields. Clean gold dodges mend them.') },
 ];
 // Append only. Older links identify each choice by its position.
 const evolutions = [

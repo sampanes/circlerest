@@ -3,7 +3,7 @@ import { A } from '../config.js';
 import { TAU } from '../lib/math.js';
 import { toast, showForm } from '../ui/hud.js';
 import { puff } from './effects.js';
-import { introduction } from './hazards.js';
+import { introduction, pairing } from './hazards.js';
 import { haste } from './scaling.js';
 
 export const titles = ['Circler Than Pi', 'Twice as Round', 'Mathematically Unreasonable'];
@@ -31,7 +31,7 @@ export function startBoss() {
   S.p.inv = Math.max(S.p.inv, 2);
   S.p.cd = 0;
   showForm();
-  toast(introduction() + (S.crowns ? '' : ' Tap or Space to ripple.'), 2400, 1);
+  toast(introduction() + (S.crowns ? '' : ' Tap or Space to ripple.'), pairing() ? 3400 : 2400, 1);   // two names and a longer line to read
 }
 export function sendGold(dt) {
   if (S.score < 2000000 || (S.next.gold -= dt) > 0) return;

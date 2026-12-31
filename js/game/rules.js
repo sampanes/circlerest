@@ -6,7 +6,7 @@ import { S } from '../state.js';
 import { toast, showForm } from '../ui/hud.js';
 import { sfx } from '../audio/sfx.js';
 import { rebuild, die } from './run.js';
-import { swarm, ROLL, toll, rim } from './scaling.js';
+import { swarm, ROLL, toll, rim, crack } from './scaling.js';
 import { earn } from './pi.js';
 import { note, ABSORBED, UNCHOSEN, DROPPED } from './receipt.js';
 import { puff, wave, eachMoon } from './effects.js';
@@ -43,10 +43,12 @@ function dropBit(e) {                              // a swarm drops no more in a
 function hurt() {
   if (S.hazard) S.hazard.failed = true;
   const p = S.p;
-  if (S.shields > 0) {                             // a shield takes the whole hit: forms, powers and streak all stay
-    S.shields--; note(ABSORBED); p.inv = S.build.grace; S.shake = 0.2; wave(340, 0.35, 3);
+  if (S.shields > 0) {                             // shields take the whole hit: forms, powers and streak all stay. Later corners break more than one
+    const broke = Math.min(S.shields, crack(S.crowns));
+    S.shields -= broke; note(ABSORBED); p.inv = S.build.grace; S.shake = 0.2; wave(340, 0.35, 3);
     puff(p.x, p.y, p.r + 8, p.r + 46, 0.3, 'circle');
-    sfx.hit(); toast(S.shields ? `A shield took that. ${S.shields} left.` : 'Your last shield took that.', 2200, 2); return;
+    sfx.hit(); toast(broke > 1 ? (S.shields ? `${broke} shields took that. ${S.shields} left.` : `Your last ${broke} shields took that.`)
+      : S.shields ? `A shield took that. ${S.shields} left.` : 'Your last shield took that.', 2200, 2); return;
   }
   const streak = S.streak >= ROLL ? ` Streak of ${S.streak} over.` : '';
   S.streak = 0; S.rolling = false;                 // a touch that gets through ends the streak

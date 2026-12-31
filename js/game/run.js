@@ -13,13 +13,15 @@ import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
 import { musicReset } from '../audio/sequencer.js';
 import { TARGET } from './pi.js';
-import { ROLL, BREATHER, toll, rim, AEGIS } from './scaling.js';
+import { ROLL, rest, toll, rim, AEGIS, crack, mend } from './scaling.js';
 import { title } from './polygon.js';
 import { note, takeReceipt, crownsOf, perkDice, replay, topForm, PICKED, BACK } from './receipt.js';
 import { aim, puff, wave, fade } from './effects.js';
 import { spawnBit } from './director.js';
 
 let overAt = 0, draftAt = 0, crownedAt = 0, came = '';   // came: the power a full rim just gave back, for the next card to say
+const touch = () => `touching a corner drops ${toll(S.crowns)} forms at once${crack(S.crowns) > 1 ? `, or breaks ${crack(S.crowns)} shields` : ''}`;   // what a touch does from here on
+const prizes = () => rewards.map(r => r.id === 'aegis' ? { ...r, text: `Five shields. Every ${mend(S.crowns)} clean gold dodges mend one.` } : r);   // the Aegis says what mending takes now
 function rebuild() {
   S.build = buildOf([...S.powers, ...S.relics.map(id => rewards.find(r => r.id === id))]);
   S.peak = Math.max(S.peak, S.build.power);
@@ -102,7 +104,7 @@ function reward() {                                // the Polygon is rounded. St
 function crowned() {                               // the card that asks: stop with the win, or roll on
   const next = (S.crowns + 1) * TARGET;
   el.milestone.textContent = title(S.crowns);
-  el.nextPi.textContent = `Stop here with the win, or keep rolling and choose a permanent power. ${S.score < next ? `Next Polygon at ${fmt(next)}.` : 'The next Polygon is already on its way.'} From here on, touching a corner drops ${toll(S.crowns)} forms at once.`;
+  el.nextPi.textContent = `Stop here with the win, or keep rolling and choose a permanent power. ${S.score < next ? `Next Polygon at ${fmt(next)}.` : 'The next Polygon is already on its way.'} From here on, ${touch()}.`;
   clearToast(); input.keys.clear(); crownedAt = performance.now();
   setMode('victory'); remember();
   el.continueRun.focus({ preventScroll: true });
@@ -183,7 +185,7 @@ function openDraft() {
   }
   const back = came && `${came} is back. Now choose a new power.`; came = '';
   const name = S.reward ? 'Polygon rounded' : formLabel(S.form);
-  S.offers = S.reward ? rewards : offer(S.build, S.form, S.perkRng, S.streak);
+  S.offers = S.reward ? prizes() : offer(S.build, S.form, S.perkRng, S.streak);
   if (!S.reward) S.offers = specialize(S.offers, S.build, S.streak);
   const evolving = S.offers.some(o => evolution(o.id));
   const slice = !evolving && !S.reward && S.rolling && S.offers.find(o => o.id === 'pi');
@@ -210,9 +212,9 @@ function choose(i) {
     rebuild();
     S.p.inv = 2;
     S.next.gold = 2;
-    S.next.mark = S.t + 2; S.next.boss = S.t + BREATHER;                  // however fast the score runs, the swarm comes back between Polygons
+    S.next.mark = S.t + 2; S.next.boss = S.t + rest(S.crowns);            // however fast the score runs, the swarm comes back between Polygons
     setMode('playing'); remember(); game.focus({ preventScroll: true });
-    toast(`${pw.name} earned. Touching a corner now drops ${toll(S.crowns)} forms at once.`, 3600, 1);
+    toast(`${pw.name} earned. From here on, ${touch()}.`, 3600, 1);
     return;
   }
   const rolled = S.rolling;
