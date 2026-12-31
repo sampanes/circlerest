@@ -19,6 +19,9 @@ Where the game stands, and the rules to keep when changing it.
   and `crownsOf` in `js/game/receipt.js` is the only place that counts Polygons from a record.
 - **The toast never covers the arena.** On a tall screen it sits just above the circle, over the ladder
   when there is no gap. On a wide one it sits beside the circle in the right-hand column.
+- **A report is always given its time to be read.** What a gold corner does, a Polygon's rule and a prize
+  are reports. A card or a pause stops a report's clock and leaves it on screen; other messages wait behind
+  it; a touch is said at once and the report comes back after it. Plain messages still replace each other.
 - Keep points and power drafts separate. A rolling estimate of raw points per second softens
   score inflation while roundness keeps filling the rim. It holds scoring under about
   3,800 points a second whatever the build, which is 13 minutes or more for each Polygon.
@@ -160,6 +163,44 @@ or passing through one while invulnerable should earn nothing.
 Track near misses separately first. Test how often they happen in dense swarms before
 deciding whether they should recharge Aegis or trigger Undertow.
 
+## Open: the middle game's offers are dull
+
+From play, 2026-12-30, at about form 45. Not solved; nothing was changed for it.
+
+- Every offer was a top-up of something already held: Quicker ripple 19%, Slippery 8%,
+  Second wind 25%. The forms just before it were the same kind.
+- The percentages shrink as they stack, so each one is felt less than the last.
+- The form was hard to reach and gave nothing that changes how the run plays.
+- After a few hits in one go, Lost and found held only these top-ups, so there was
+  nothing in it worth missing. Winning a power back means little when the powers lost
+  were dull.
+- The cards do not say which ripple a top-up touches. Today: Wider ripple also widens
+  the halo's ripple (to 80% of the reach) and the echoes; Quicker ripple shortens only
+  the ripple the player casts; Brighter halo shortens only the halo's; an echo follows
+  only a ripple the player casts.
+- Slice of pi turned up a few forms later, at about form 49, and the run sped up again.
+  The dull stretch was the wait for it.
+- The gold marks, with their lines and bomb spots, are what kept that stretch
+  interesting. They are liked as they are.
+
+One idea from the same session, not tried:
+
+- Offer Slice of pi sooner to a run that is already hard to touch, so a strong build
+  early does not have to sit through the top-ups first.
+
+## Open: past several Polygons it repeats
+
+From play, 2026-12-30, seven Polygons rounded and still going. Not solved; nothing was changed for it.
+
+- It had become repetitive: each Polygon is the last one again with more of everything.
+- Slice of pi looked stuck in the thirties, and it is: a Slice adds 6%, two points more for each one in
+  a row up to twelve (30%), and after that a tenth of a point each (`slice` in `js/game/scaling.js`).
+- The stretches with gold corners were the best part and felt like a boss fight: marked lines and blast
+  spots to read and step round, several at once.
+
+The idea to try: make later Polygons harder the way the gold corners are hard, with new marked patterns
+and patterns layered on each other, not with more corners and more hits to take.
+
 ## Pictures
 
 - A corner and a piece of roundness are each drawn once into a picture of their own and stamped every frame
@@ -179,6 +220,35 @@ deciding whether they should recharge Aegis or trigger Undertow.
   and set to one side.
 - Open: a browser that draws its canvas on the processor stamps a little slower than it strokes (about 0.3 ms
   a frame at phone size). The page cannot tell which kind of browser it is in.
+
+### The arena's edge has no clip
+
+A round clip round the arena was the dearest thing left in a frame. So the moving things are drawn
+unclipped, what fell outside the circle is wiped away with one fill, and the rim, its meter and the power
+dots are slipped in underneath (`js/draw/scene.js`). The picture is the one a clip gave: the browser check
+compares the two with corners, a ripple and roundness lying across the rim. `P.wipe = false` clips again.
+
+Measured in real play from minute 21, the ways taking turns on the same laptop, as the share of frames that
+missed the screen's own rate (165 a second there):
+
+| Canvas | Before pictures | Pictures, clipped | Pictures, no clip |
+|---|---|---|---|
+| 808 px, a phone | 17.5% | 14.1% | 0.5% |
+| 1179 px | 8.1% | 6.1% | 0.3% |
+| 1992 px, a large sharp window | 18.7% | 26.7% | 5.9% |
+
+On the largest, two other runs had the clipped frame at 11.4 ms on average and the unclipped at 7.0 ms.
+Runs differ a good deal at that size; the order never changed.
+
+Where the rest of a late frame goes, from the same sessions: the game's own script takes about 0.4 ms
+(rules 0.14, drawing calls 0.2, score and page 0.1), garbage collection 0.02 ms, the page's layout and
+paint 0.26 ms. What is left is the graphics chip filling large see-through shapes: ripples, hazard
+stripes, the reach ring, big moons. Their costs do not add up piece by piece (taking one away can halve a
+frame or change nothing), so measure a change in real play, both ways in turn, not one piece alone.
+
+Not done, and why: a new picture takes about 0.4 ms to make, so ten kinds of corner first seen in one
+frame is a 4 ms bump, once. Capping how many are made per frame would flatten it. Moons and the player
+could be stamped too; in play they did not show as a limit.
 
 ## Checks
 

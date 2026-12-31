@@ -46,7 +46,7 @@ function hurt() {
   if (S.shields > 0) {                             // a shield takes the whole hit: forms, powers and streak all stay
     S.shields--; note(ABSORBED); p.inv = S.build.grace; S.shake = 0.2; wave(340, 0.35, 3);
     puff(p.x, p.y, p.r + 8, p.r + 46, 0.3, 'circle');
-    sfx.hit(); toast(S.shields ? `A shield took that. ${S.shields} left.` : 'Your last shield took that.'); return;
+    sfx.hit(); toast(S.shields ? `A shield took that. ${S.shields} left.` : 'Your last shield took that.', 2200, 2); return;
   }
   const streak = S.streak >= ROLL ? ` Streak of ${S.streak} over.` : '';
   S.streak = 0; S.rolling = false;                 // a touch that gets through ends the streak
@@ -66,7 +66,7 @@ function hurt() {
   for (let i = 0; i < 3; i++) puff(p.x, p.y, p.r, p.r + 50 + i * 30, 0.35 + i * 0.08, 'pointy');
   const f = found(S.lost, S.build);
   const hope = !f.length ? '' : f.length > 1 ? ` Fill the rim to win one of ${f.length} back.` : ` Fill the rim to win ${cost === 1 && f[0].pw === lost ? 'it' : f[0].pw.name} back.`;
-  sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms.` : lost ? `Lost ${lost.name}.` : `Back to ${formLabel(S.form)}.`}${hope}${streak}`, 3200); showForm();
+  sfx.hit(); toast(`${cost > 1 ? `Lost ${cost} forms.` : lost ? `Lost ${lost.name}.` : `Back to ${formLabel(S.form)}.`}${hope}${streak}`, 3200, 2); showForm();
 }
 function struck(e, dt) {                           // has a moon or a ripple finished this corner-haver off?
   const reach = e.size * 0.85;

@@ -8,7 +8,7 @@ import { ring } from './shapes.js';
 import { edgeDots } from './seal.js';
 import { drawHazard, drawTimer } from './hazards.js';
 import { drawFoe, drawWarn, drawBit, drawPlayer } from './actors.js';
-import { fresh } from './pictures.js';
+import { P, fresh } from './pictures.js';
 
 // Rasterize the seeded geometry once. Let the compositor rotate it.
 const paper = pattern.getContext('2d');
@@ -54,15 +54,18 @@ function draw(time) {
     pattern.style.translate = shaking ? jx + 'px ' + jy + 'px' : '';
   }
   // the rim doubles as the roundness meter
-  ctx.strokeStyle = C.line; ctx.lineWidth = px(2); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.stroke();
-  if (S.mode !== 'title' && S.shown > 0.004) {
+  const line = () => { ctx.strokeStyle = C.line; ctx.lineWidth = px(2); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.stroke(); };
+  const meter = () => {
+    if (S.mode === 'title' || S.shown <= 0.004) return;
     ctx.strokeStyle = C.circle; ctx.lineWidth = px(5);
     ctx.beginPath(); ctx.arc(0, 0, A, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, S.shown)); ctx.stroke();
-  }
+  };
+  const dots = () => { if (S.mode !== 'seal' && S.mode !== 'shelf' && S.mode !== 'review') edgeDots(ctx, S.powers.map(pw => pw.id), A + px(11), px(1), C); };   // the build so far, as its seal will show it
+  const wipe = P.wipe && S.mode !== 'title';
+  if (!wipe) { line(); meter(); }
   if (S.mode === 'title') return;
-  if (S.mode !== 'seal' && S.mode !== 'shelf' && S.mode !== 'review') edgeDots(ctx, S.powers.map(pw => pw.id), A + px(11), px(1), C);   // the build so far, as its seal will show it
+  if (!wipe) { dots(); ctx.save(); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.clip(); }
 
-  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, A, 0, TAU); ctx.clip();
   drawHazard();
   for (const b of S.bits) drawBit(b);
   for (const w of S.waves) { const u = w.t / w.dur; ring(w.x, w.y, w.r, (1 - u) * 0.9, px(4 * (1 - u) + 1.5), C.circle); ring(w.x, w.y, w.r * 0.8, (1 - u) * 0.35, px(1.5), C.circle); }
@@ -70,7 +73,15 @@ function draw(time) {
   drawPlayer(time); drawTimer();
   for (const f of S.puffs) { const u = f.t / f.dur; ring(f.x, f.y, f.r0 + (f.r1 - f.r0) * u, 1 - u, px(2), f.tint === 'heavy' ? C.heavy : f.tint === 'pointy' ? C.pointy : C.circle); }
   for (const e of S.foes) if (e.state === 'warn') drawWarn(e, time);
-  ctx.restore();
+  if (!wipe) ctx.restore();
+  else {
+    // A round clip is the dearest thing in a frame on a large sharp screen, so there is none. Everything above was drawn unclipped;
+    // now what fell outside the circle is wiped away, and the rim and the dots are slipped in underneath, which leaves the picture a clip would.
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.rect(-2 * A, -2 * A, 4 * A, 4 * A); ctx.arc(0, 0, A, 0, TAU); ctx.fill('evenodd');
+    ctx.globalCompositeOperation = 'destination-over'; dots(); meter(); line();   // last drawn lies lowest
+    ctx.globalCompositeOperation = 'source-over';
+  }
   if (S.rise) {                                    // the filled rim shrinks onto the player and becomes its new rings
     const u = Math.min(1, S.rise.t / 0.45), e = u * u * (3 - 2 * u);
     ring(p.x * e, p.y * e, A + (p.r - A) * e, 1, px(5 - 2.5 * e), C.circle);

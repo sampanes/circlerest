@@ -8,11 +8,35 @@ import { game, el } from './dom.js';
 import { shelf } from '../storage.js';
 
 const shown = { score: -1, best: -1, cd: -1, mult: '' };
+// The message on screen and the ones waiting behind it. A report (rank 1: what a gold corner does, a Polygon, a prize) always gets its time to be read.
+const T = { now: null, next: [], held: false };
 let toastTimer = 0;
-function toast(msg, ms = 2200) {
-  el.toast.textContent = msg; el.toast.classList.add('is-on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.toast.classList.remove('is-on'), ms);
+function put(m, ms = m.ms) {
+  T.now = m; m.until = performance.now() + ms;
+  el.toast.textContent = m.msg; el.toast.classList.add('is-on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(turn, ms);
 }
+function turn() { const m = T.next.shift(); T.now = null; if (m) put(m); else el.toast.classList.remove('is-on'); }
+function toast(msg, ms = 2200, rank = 0) {         // rank 2 is a touch: said at once, whatever is up
+  const m = { msg, ms, rank }, cur = T.now, left = !cur ? 0 : T.held ? cur.left : cur.until - performance.now();
+  if (cur && cur.rank === 1 && left > 0 && rank < 2) {       // a report is being read: this one waits its turn
+    if (!rank) T.next = T.next.filter(x => x.rank);           // of plain messages only the latest waits
+    T.next.push(m); return;
+  }
+  if (cur && cur.rank === 1 && left > 300) T.next.unshift({ msg: cur.msg, rank: 1, ms: Math.max(1500, left) });   // the report comes back after the touch
+  T.held = false; put(m);
+}
+function holdToast() {                             // a card or a pause: a report stays up with its clock stopped; anything else goes
+  if (T.held) return;
+  clearTimeout(toastTimer);
+  const now = performance.now();
+  let m = T.now && T.now.rank === 1 && T.now.until > now ? T.now : null;
+  if (m) m.left = m.until - now; else { m = T.next.find(x => x.rank === 1) || null; if (m) m.left = m.ms; }
+  T.next = T.next.filter(x => x.rank === 1 && x !== m);
+  T.now = m; T.held = !!m;
+  if (m) { el.toast.textContent = m.msg; el.toast.classList.add('is-on'); } else el.toast.classList.remove('is-on');
+}
+function clearToast() { clearTimeout(toastTimer); T.now = null; T.next = []; T.held = false; el.toast.classList.remove('is-on'); }
 const TIPS = ['Fill the rim to get here, then choose a power.', 'Touch a corner and you drop a form, and lose its power.', 'The forms never run out.'];
 function showForm() {                              // the ladder is a window of four forms that slides as you climb
   const first = Math.max(0, S.form - 2), back = S.fell && S.pending <= 0 ? found(S.lost, S.build) : [];   // what the next full rim can give back
@@ -51,6 +75,7 @@ function showHud() {
 }
 function setMode(m) {
   S.mode = m;
+  if (m === 'playing' && T.held) { T.held = false; put(T.now, Math.max(1500, T.now.left)); }   // play again: the report's clock runs on, with time to find it
   el.victory.hidden = m !== "victory";
   game.classList.toggle('is-playing', m === 'playing' || m === 'dying');
   game.classList.toggle('in-run', m !== 'title' && m !== 'over');
@@ -64,4 +89,4 @@ function setMode(m) {
   showForm();
 }
 
-export { toast, showForm, showSound, showWorld, showHud, setMode };
+export { toast, holdToast, clearToast, showForm, showSound, showWorld, showHud, setMode };

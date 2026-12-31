@@ -4,7 +4,7 @@ import { S } from '../state.js';
 import { ctx } from '../ui/dom.js';
 import { V } from '../ui/view.js';
 
-const P = { on: true, made: 0 };                   // off draws everything the long way; the checks compare the two
+const P = { on: true, wipe: true, made: 0 };       // on: stamp pictures. wipe: no clip for the arena's edge (scene.js). Both off draws the long way; the checks compare the two
 const held = new Map();
 let revision, world;
 function fresh() {                                 // a new size, new colours or a new arena: every picture is out of date

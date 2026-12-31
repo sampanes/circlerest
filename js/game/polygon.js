@@ -31,7 +31,7 @@ export function startBoss() {
   S.p.inv = Math.max(S.p.inv, 2);
   S.p.cd = 0;
   showForm();
-  toast(introduction() + (S.crowns ? '' : ' Tap or Space to ripple.'), 2400);
+  toast(introduction() + (S.crowns ? '' : ' Tap or Space to ripple.'), 2400, 1);
 }
 export function sendGold(dt) {
   if (S.score < 2000000 || (S.next.gold -= dt) > 0) return;
@@ -43,7 +43,7 @@ export function sendGold(dt) {
   Object.assign(e, { state: 'warn', ang: a, t: 1.2 });
   S.next.gold = Math.max(4, 11 - S.crowns);
   if (S.next.elites <= 4) toast(['Dodge the gold stripe even if the charger falls.', 'Splitters mark a blast zone and burst into shards.',
-    'Reflectors mark a ring and deflect moons.', 'Guardians shield reds and mark a cross.'][i], 2700);
+    'Reflectors mark a ring and deflect moons.', 'Guardians shield reds and mark a cross.'][i], 4000, 1);
 }
 function volley(e, count, spread = TAU) {
   const dir = Math.atan2(S.p.y - e.y, S.p.x - e.x);

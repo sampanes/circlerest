@@ -7,7 +7,7 @@ import { rewards, codeOf, evolution, specialize, offer, found, buildOf } from '.
 import { S, input } from '../state.js';
 import { remember, keptRun, dropRun, shelve } from '../storage.js';
 import { game, el } from '../ui/dom.js';
-import { toast, showWorld, showForm, setMode } from '../ui/hud.js';
+import { toast, holdToast, clearToast, showWorld, showForm, setMode } from '../ui/hud.js';
 import { forgetLink } from '../ui/share.js';
 import { audioOn } from '../audio/synth.js';
 import { sfx } from '../audio/sfx.js';
@@ -44,7 +44,7 @@ function begin(sameArena) {
   if (left) { shelve(left.reward ? { ...left.rec, won: true, owed: true } : { ...left.rec, quit: !left.rec.won }); dropRun(); }   // left at a Polygon's card, it was a win
   audioOn(); resetRun(sameArena || S.fresh ? S.world.seed : newSeed()); S.fresh = false;
   if (input.mode === 'mouse') aim(input.mx, input.my);
-  el.toast.classList.remove('is-on');
+  clearToast();
   setMode('playing'); game.focus({ preventScroll: true });
 }
 function tryBuild(rec) {                           // carry on with the build a recorded run ended on, from where it ended. A trial never touches the record
@@ -79,7 +79,7 @@ function carryOn() {                               // the page was closed or ref
 function challenge(rec) { begin(true); S.rival = rec.score; toast(`${fmt(rec.score)} to beat in this arena.`, 3200); }   // play the arena of a run you were sent
 function pause() {
   if (S.mode !== 'playing') return;
-  input.keys.clear(); el.toast.classList.remove('is-on'); el.pauseSay.textContent = 'Everything with corners is holding still.'; setMode('paused'); remember(); el.resume.focus({ preventScroll: true });
+  input.keys.clear(); holdToast(); el.pauseSay.textContent = 'Everything with corners is holding still.'; setMode('paused'); remember(); el.resume.focus({ preventScroll: true });
 }
 function resume() {
   if (S.mode !== 'paused') return;
@@ -102,8 +102,8 @@ function reward() {                                // the Polygon is rounded. St
 function crowned() {                               // the card that asks: stop with the win, or roll on
   const next = (S.crowns + 1) * TARGET;
   el.milestone.textContent = title(S.crowns);
-  el.nextPi.textContent = `Stop here with the win, or keep rolling and choose a permanent power. ${S.score < next ? `Next Polygon at ${fmt(next)}.` : 'The next Polygon is already on its way.'} A touch will cost ${toll(S.crowns)} forms.`;
-  el.toast.classList.remove('is-on'); input.keys.clear(); crownedAt = performance.now();
+  el.nextPi.textContent = `Stop here with the win, or keep rolling and choose a permanent power. ${S.score < next ? `Next Polygon at ${fmt(next)}.` : 'The next Polygon is already on its way.'} From here on, touching a corner drops ${toll(S.crowns)} forms at once.`;
+  clearToast(); input.keys.clear(); crownedAt = performance.now();
   setMode('victory'); remember();
   el.continueRun.focus({ preventScroll: true });
 }
@@ -141,7 +141,7 @@ function finish() {
     'You stayed a plain circle. Collect roundness to grow rings.';
   el.final.textContent = fmt(score); el.finalBest.textContent = fmt(S.best) + (beat ? ' new' : '');
   el.finalTime.textContent = clock(S.t);
-  el.toast.classList.remove('is-on'); overAt = performance.now(); setMode('over');
+  clearToast(); overAt = performance.now(); setMode('over');
   setTimeout(() => { if (S.mode === 'over') el.again.focus({ preventScroll: true }); }, 500);
 }
 function gain(pw) {                                // what any power does on arriving, new or won back
@@ -167,7 +167,7 @@ function showDraft(name, say) {                    // the card, dealt from S.off
     const o = S.offers[i]; btn.hidden = !o;
     if (o) { btn.querySelector('b').textContent = o.name + '.'; btn.querySelector('span span').textContent = o.text; }
   });
-  el.toast.classList.remove('is-on'); input.keys.clear(); draftAt = performance.now();
+  holdToast(); input.keys.clear(); draftAt = performance.now();
   setMode('choosing');
 }
 function openDraft() {
@@ -212,7 +212,7 @@ function choose(i) {
     S.next.gold = 2;
     S.next.mark = S.t + 2; S.next.boss = S.t + BREATHER;                  // however fast the score runs, the swarm comes back between Polygons
     setMode('playing'); remember(); game.focus({ preventScroll: true });
-    toast(`${pw.name} earned. A touch now costs ${toll(S.crowns)} forms.`, 3200);
+    toast(`${pw.name} earned. Touching a corner now drops ${toll(S.crowns)} forms at once.`, 3600, 1);
     return;
   }
   const rolled = S.rolling;
