@@ -73,6 +73,10 @@ Where the game stands, and the rules to keep when changing it.
   runs with no power chosen are not kept. A run left open when another begins goes on the shelf.
 - **A run left open is rebuilt from its record**, dice included, so the drafts still to come are the same.
   Corners on screen are not kept, and a Polygon fight starts over.
+- **Inside another page (`?embed`), Esc twice always gets you out of a run.** The first press pauses. Where there is
+  nothing to pause (a card that waits for a choice, or the second it takes to be cornered) it asks instead, because
+  one stray press must not close the game. Any new screen inside a run needs one or the other. The seal, the shelf
+  and the level list go back a card at a time first. Leaving is the same as closing the page, so the run is kept.
 - `card.png` is the picture shown when the bare address is pasted into a chat. It cannot differ by run without
   a server.
 
@@ -180,7 +184,8 @@ deciding whether they should recharge Aegis or trigger Undertow.
 
 Run `node tests/late.mjs` to check marks, repairs, evolutions and replay.
 
-With `node tools/serve.mjs` running: `node tests/browser.mjs` and `node tests/scores.mjs`.
+With `node tools/serve.mjs` running: `node tests/browser.mjs`, `node tests/scores.mjs` and `node tests/embed.mjs`.
+The last one puts the README's own example in a page on another site and plays it with real key presses.
 `node tools/frames.mjs` prints how much drawing a crowded frame takes, with pictures off and on.
 For balance: `node tools/sim.mjs 4` and `node tools/builds.mjs 20`.
 

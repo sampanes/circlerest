@@ -150,6 +150,10 @@ async function run(tag,port,w,h,mobile){const c=spawn(exe,['--headless=new','--r
   return {on,made,idle,again,ink,mean:sum/ink,holes}})()`);
  ok(tag+' corners and roundness are stamped from pictures made once',same.on&&same.made>0&&same.idle===0&&same.again===0,JSON.stringify(same));
  ok(tag+' a stamped frame matches one drawn the long way',same.ink>5000&&same.mean<10&&same.holes<3,`mean ${same.mean?.toFixed(2)} of 255 over ${same.ink} drawn pixels, ${same.holes} holes`);
+ for(const[q,leaves]of[['?embed',true],['',false]]){await go('');await ev(`window.__m=[];addEventListener('message',e=>__m.push(e.data));const f=document.createElement('iframe');f.id='emb';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:99';f.src='/${q}';document.body.append(f)`);await zz(1500);
+  const w="document.getElementById('emb').contentWindow",esc=()=>ev(`${w}.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape'}))`),im=()=>ev(w+'.circlerest.S.mode');
+  await ev(w+".document.getElementById('play').click()");await esc();const first=await im(),early=await ev('__m.length');await zz(100);if(leaves){if(mobile)ok(tag+' a touch screen is not told about Esc',await ev(w+".document.getElementById('pause-leave').hidden"));else ok(tag+' embedded pause fits',await ev(`(()=>{const d=${w}.document,b=d.getElementById('pause-leave').getBoundingClientRect(),c=d.querySelector('.cards .well').getBoundingClientRect();return b.width>0&&b.left>=c.left&&b.right<=c.right})()`));await shot(tag+'-embed.png')}
+  await esc();await zz(100);ok(tag+(leaves?' embedded Esc pauses, then leaves':' plain frame Esc still resumes'),first=='paused'&&early==0&&await ev('__m.join()')==(leaves?'circlerest:leave':'')&&await im()==(leaves?'paused':'playing'))}
  ok(tag+' no errors',!errs.length,errs.join());
 }finally{c.kill()}}
 const coarseExpr="JSON.stringify(__s.length?__s[0]:__c[0])";

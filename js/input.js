@@ -1,5 +1,5 @@
 /* Keyboard, mouse, touch and buttons, turned into game actions. */
-import { VOL, TOUCH_GAIN, KEYS } from './config.js';
+import { VOL, TOUCH_GAIN, KEYS, coarse } from './config.js';
 import { S, input } from './state.js';
 import { remember } from './storage.js';
 import { game, el } from './ui/dom.js';
@@ -15,7 +15,21 @@ import { castRipple } from './game/rules.js';
 
 document.getElementById('continue-run').addEventListener('click', continueRun);
 document.getElementById('finish-run').addEventListener('click', finishRun);
+// Opened with ?embed inside another page: once nothing is moving, Esc hands control back to that page. Twice always gets you out of a run.
+const embedded = window.parent !== window && new URLSearchParams(location.search).has('embed');
+const canLeave = () => embedded && (['title', 'paused', 'over'].includes(S.mode) || S.mode === 'review' && el.runBack.hidden);   // other cards go back first
+const asksFirst = () => embedded && ['choosing', 'victory', 'dying'].includes(S.mode);   // nothing here to pause, and one stray press must not close it
+const ASK = 2200;
+let askedAt = -ASK;
+el.pauseLeave.hidden = !embedded || coarse;
+
 addEventListener('keydown', e => {
+  if (e.code === 'Escape' && (canLeave() || asksFirst())) {
+    e.preventDefault(); if (e.repeat) return;
+    if (canLeave() || performance.now() - askedAt < ASK) { remember(); window.parent.postMessage('circlerest:leave', '*'); }
+    else { askedAt = performance.now(); toast('Press Esc again to leave.', ASK); }
+    return;
+  }
   const onControl = e.target instanceof Element && e.target.closest('button,a');
   if (S.mode === 'playing') {
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) castRipple(); return; }

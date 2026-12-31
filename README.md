@@ -66,6 +66,29 @@ is the one to beat.
 
 It needs the server because browsers refuse to load ES modules from `file://`.
 
+## Inside another page
+
+Put `https://sampanes.github.io/circlerest/?embed` in an iframe. Esc pauses as usual, and Esc again posts the message
+`circlerest:leave` to the page around it, which can then close the frame. Without `?embed`, Esc resumes as before.
+
+    <iframe id="circlerest" title="Circlerest" src="https://sampanes.github.io/circlerest/?embed"
+      allow="autoplay; clipboard-write; web-share" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
+    <script>
+      const frame = document.getElementById('circlerest');
+      frame.focus();                                 // or the keys, Esc included, stay with your page
+      addEventListener('message', e => {
+        if (e.source === frame.contentWindow && e.data === 'circlerest:leave') frame.remove();
+      });
+    </script>
+
+Esc twice always gets you out of a run. Where there is nothing to pause, on a card that waits for a choice or while
+you are being cornered, the first press asks and the second leaves. On the title and the end card one press is enough.
+A run that is not over is kept: open the frame again and it is there, paused. A phone has no Esc, so give it a button
+of your own that removes the frame. That keeps the run too.
+
+Inside another site the browser gives the frame storage of its own, so the best score and the kept run in there are
+not the ones you have on the game's own page.
+
 ## Balance
 
 `node tools/sim.mjs` plays the real rules with bots, dodging and standing still, and prints who wins.
