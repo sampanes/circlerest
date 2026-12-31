@@ -201,6 +201,29 @@ From play, 2026-12-30, seven Polygons rounded and still going. Not solved; nothi
 The idea to try: make later Polygons harder the way the gold corners are hard, with new marked patterns
 and patterns layered on each other, not with more corners and more hits to take.
 
+### What one long run showed
+
+A run shared on 2026-12-31: 20:42, 29,118,507 points, form 125, stopped at the ninth Polygon's card. Its
+link is at the end of this section, and "Try this build" on it starts from that build, so it is the late
+build to try changes on. Read from the link with `unpack`, `levels` and `replay` in `js/game/receipt.js`.
+
+- **Nothing was at stake after 9:39.** Nine touches got through, all before form 62. Then came two Shields
+  and the first Aegis, and shields took every one of the 17 later touches. The run ended with 10 of 10 up:
+  the Shields and the two Aegis gave 14, so clean dodges mended 13 more, as fast as they were spent. By the
+  end a touch that got through would have dropped nine forms, and none did.
+- **The Polygons were as close together as they can be.** The last four came 45 to 54 seconds apart, and 30
+  of those seconds are the fixed stretch of ordinary corners between them (`BREATHER`). A further Slice
+  added points and nothing else. 75 of the 125 powers were Slices, the last 59 in a row, each adding just
+  under 35%.
+- **The dull stretch, measured.** From form 17 to the first Slice at form 47 (3:21 to 7:53), 28 of the 33
+  choices made a power already held stronger. A Slice is offered only once fewer than three kinds of power
+  have room left (`offer` in `js/world/powers.js`), which is why it came so late.
+- **A form came about every ten seconds from start to finish.** The Slices did not change that.
+
+```
+https://sampanes.github.io/circlerest/?arena=2144896596&run=BQOoAQME6AIGELoMAAexCmQJrhMFAAAED6YzBhHMSggNrWQAAtQKZAv7XwoAAAgN04YBCQn2fgAGgDpkDqCJAQYAAAYJiaUBCgeDmwEHDeLfAQcJgb0BBwr-wgEOCMHGAQsJoasBCAmYvQEGCcnQAQkH2bUBDwj1twEMBou1AQ0JieABDwnt3gEQC_z1AQwGic8BCwrf6AEHB8HeAQ0KtfMBDwbi5AEJCY_7ARALnfoBEQeN4wEMC5zuAQsJh5sCEgjf3QEQB_DyARQGqbcBEAy33gESBpDMARIGrL8BCwjouQELBr3BAQAGuYEBAAK-IAAB7xtkBtvEARQAAAABpxEAA-RxZAftqwEUAAAUB52-ARMGproBCwiatQEUBu3HARUGk68BFQWGswEVBsTEARUJ0YkCFQbd9wEVBsCEAhUGpbwCFQb7vwIVCJqmAxUGm5ADFQWFuAMVB47kAxUJn4oFFQi5rwUVB5WgBhUKnrQGAAK5f2QJ7NQHCwAAFwfT1QcWB-jNBxYJ5Z8HFQuemQgBAqLuARUEj6oGFQeTuAYVB57yBhUJ35oIGguOogIBCPfvBRUC1aUDFQnumw0BBKHlAxUEmosGFQbFggoVCJOeCRUIi9gKFQji8goBBt_TBBUCjKQGFQmeqwsVBq_-CxUJvpkMFQiE9QwVCO6sDQEAnt0BFQfGmgwVCIv1DRUI-r4OGRHwlQcVBYTWDhUJnccYFQe_2RQVBqLGEBUL3-EUAQSs0gcVA66fCxUI1MsTFQiu_hMVCoy7FxoV37YPFQTD8BAVC6fRIhUH25MfFQe2yBgVDMmiHRUI2-YbFQm3ghoZE5S9CwEFz4EOFQKVuxMBBqmXEhUD3LMWFQn89CMVBpSfHgEBwugCFQj4qB0BFN3DDhgK6rULFQGFyBQVC8CZPBUGqd8mAQHuswQVB9H8HRUNz78hGQaqgwcBCtO8GxUBgpURFQiSsywVB_LdJRUGkqMiAQHXYhkVhr4TFQWl9iMVCN-TNQEDnPINFQbUniAVCMuVKwEGvagEGA_18A0VB8evMwECz6gHAQKpuQ8VA9OyIhUHqowwFQnY-SsQv9MSCgCghqa5CQ
+```
+
 ## Pictures
 
 - A corner and a piece of roundness are each drawn once into a picture of their own and stamped every frame
